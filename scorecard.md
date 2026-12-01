@@ -1,6 +1,6 @@
 # quirq infra scorecard v0
 
-Window 2026-11-23T08:42:12Z to 2026-11-30T08:42:12Z, generated 2026-11-30T08:42:12Z from the results store.
+Window 2026-11-24T02:34:38Z to 2026-12-01T02:34:38Z, generated 2026-12-01T02:34:38Z from the results store.
 
 ## Collect incomplete
 
@@ -25,13 +25,13 @@ The collect before this card did not read everything, so the runs it missed are 
 
 | Metric | Value | Target | Detail |
 |---|---|---|---|
-| Gate time-to-green | not measured | P1: p50 under 15 min, p90 under 30 min | waiting on V0-GAT-04 records queue-entry time on gate runs |
-| Main-red time | not measured | under 60 min/week | waiting on post-submit runs that store results (the sink on each repo's main) |
-| Flake rate | 0 % | under 1% | 0 of 8 runs passed only on retry |
-| Gate runs passed | not measured | measured | waiting on gate runs in the store |
-| Post-submit runs passed | not measured | measured | waiting on postsubmit runs in the store |
-| Presubmit runs passed | 75 % | measured | 6 of 8 presubmit runs passed |
-| Runs with no test results | 0 runs | 0 | of 8 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
+| Gate time-to-green | 13.8 min | P1: p50 under 15 min, p90 under 30 min | p50 13.8 / p90 13.8 over 1 green gate run |
+| Main-red time | 0 min/week | under 60 min/week | 1 post-submit commits |
+| Flake rate | 0 % | under 1% | 0 of 12 runs passed only on retry |
+| Gate runs passed | 100 % | measured | 1 of 1 gate runs passed |
+| Post-submit runs passed | 100 % | measured | 1 of 1 postsubmit runs passed |
+| Presubmit runs passed | 80 % | measured | 8 of 10 presubmit runs passed |
+| Runs with no test results | 0 runs | 0 | of 12 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
 | Failures fully recorded | not measured | 100% | waiting on held canary, rollback, auto-revert or fuzz records in the window (none opened) |
 
 ## Compatibility (qq without onboarding)
