@@ -102,7 +102,7 @@
       }
     ]
   },
-  "generated_at": "2026-12-02T03:02:34Z",
+  "generated_at": "2026-12-03T07:48:51Z",
   "not_measured": [
     {
       "detail": "",
@@ -261,7 +261,7 @@
   "repos": {
     "quirq-ai/xo-space": [
       {
-        "detail": "p50 13.8 / p90 13.8 over 1 green gate run",
+        "detail": "p50 13.8 / p90 13.8 over 1 green gate run; 1 green run(s) without a queue time",
         "extra": {
           "p50": 13.8,
           "p90": 13.8
@@ -282,7 +282,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "0 of 12 runs passed only on retry",
+        "detail": "0 of 13 runs passed only on retry",
         "extra": {},
         "name": "Flake rate",
         "target": "under 1%",
@@ -291,7 +291,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "1 of 1 gate runs passed",
+        "detail": "2 of 2 gate runs passed",
         "extra": {},
         "name": "Gate runs passed",
         "target": "measured",
@@ -318,7 +318,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "of 12 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
+        "detail": "of 13 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
         "extra": {},
         "name": "Runs with no test results",
         "target": "0",
@@ -337,7 +337,7 @@
       }
     ]
   },
-  "since": "2026-11-25T03:02:34Z",
+  "since": "2026-11-26T07:48:51Z",
   "skipped": 0,
-  "until": "2026-12-02T03:02:34Z"
+  "until": "2026-12-03T07:48:51Z"
 }
