@@ -1,6 +1,6 @@
 # quirq infra scorecard v0
 
-Window 2026-12-04T15:23:37Z to 2026-12-11T15:23:37Z, generated 2026-12-11T15:23:37Z from the results store.
+Window 2026-12-05T09:45:46Z to 2026-12-12T09:45:46Z, generated 2026-12-12T09:45:46Z from the results store.
 
 ## Collect incomplete
 
@@ -25,13 +25,13 @@ The collect before this card did not read everything, so the runs it missed are 
 
 | Metric | Value | Target | Detail |
 |---|---|---|---|
-| Gate time-to-green | 13 min | P1: p50 under 15 min, p90 under 30 min | p50 13.0 / p90 15.7 over 4 green gate runs; 1 red gate run(s) not counted |
-| Main-red time | 0 min/week | under 60 min/week | 3 post-submit commits |
-| Flake rate | 0 % | under 1% | 0 of 16 runs passed only on retry |
-| Gate runs passed | 80 % | measured | 4 of 5 gate runs passed |
-| Post-submit runs passed | 100 % | measured | 3 of 3 postsubmit runs passed |
-| Presubmit runs passed | 100 % | measured | 8 of 8 presubmit runs passed (1 cancelled or unknown not counted) |
-| Runs with no test results | 0 runs | 0 | of 17 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
+| Gate time-to-green | 13.2 min | P1: p50 under 15 min, p90 under 30 min | p50 13.2 / p90 16.0 over 3 green gate runs; 1 red gate run(s) not counted |
+| Main-red time | 0 min/week | under 60 min/week | 2 post-submit commits |
+| Flake rate | 0 % | under 1% | 0 of 10 runs passed only on retry |
+| Gate runs passed | 75 % | measured | 3 of 4 gate runs passed |
+| Post-submit runs passed | 100 % | measured | 2 of 2 postsubmit runs passed |
+| Presubmit runs passed | 100 % | measured | 4 of 4 presubmit runs passed (1 cancelled or unknown not counted) |
+| Runs with no test results | 0 runs | 0 | of 11 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
 | Failures fully recorded | not measured | 100% | waiting on held canary, rollback, auto-revert or fuzz records in the window (none opened) |
 
 ## Compatibility (qq without onboarding)
