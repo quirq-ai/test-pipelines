@@ -102,7 +102,7 @@
       }
     ]
   },
-  "generated_at": "2026-12-13T21:56:49Z",
+  "generated_at": "2026-12-14T14:29:57Z",
   "not_measured": [
     {
       "detail": "",
@@ -261,28 +261,25 @@
   "repos": {
     "quirq-ai/xo-space": [
       {
-        "detail": "p50 13.2 / p90 16.0 over 3 green gate runs; 1 red gate run(s) not counted",
-        "extra": {
-          "p50": 13.2,
-          "p90": 16.0
-        },
+        "detail": "",
+        "extra": {},
         "name": "Gate time-to-green",
         "target": "P1: p50 under 15 min, p90 under 30 min",
         "unit": "min",
-        "value": 13.2,
-        "waiting_on": ""
+        "value": null,
+        "waiting_on": "V0-GAT-04 records queue-entry time on gate runs"
       },
       {
-        "detail": "2 post-submit commits",
+        "detail": "",
         "extra": {},
         "name": "Main-red time",
         "target": "under 60 min/week",
         "unit": "min/week",
-        "value": 0.0,
-        "waiting_on": ""
+        "value": null,
+        "waiting_on": "post-submit runs that store results (the sink on each repo's main)"
       },
       {
-        "detail": "0 of 10 runs passed only on retry",
+        "detail": "0 of 2 runs passed only on retry",
         "extra": {},
         "name": "Flake rate",
         "target": "under 1%",
@@ -291,25 +288,25 @@
         "waiting_on": ""
       },
       {
-        "detail": "3 of 4 gate runs passed",
+        "detail": "",
         "extra": {},
         "name": "Gate runs passed",
         "target": "measured",
         "unit": "%",
-        "value": 75.0,
-        "waiting_on": ""
+        "value": null,
+        "waiting_on": "gate runs in the store"
       },
       {
-        "detail": "2 of 2 postsubmit runs passed",
+        "detail": "",
         "extra": {},
         "name": "Post-submit runs passed",
         "target": "measured",
         "unit": "%",
-        "value": 100.0,
-        "waiting_on": ""
+        "value": null,
+        "waiting_on": "postsubmit runs in the store"
       },
       {
-        "detail": "4 of 4 presubmit runs passed (1 cancelled or unknown not counted)",
+        "detail": "2 of 2 presubmit runs passed (1 cancelled or unknown not counted)",
         "extra": {},
         "name": "Presubmit runs passed",
         "target": "measured",
@@ -318,7 +315,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "of 11 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
+        "detail": "of 3 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
         "extra": {},
         "name": "Runs with no test results",
         "target": "0",
@@ -337,7 +334,7 @@
       }
     ]
   },
-  "since": "2026-12-06T21:56:49Z",
+  "since": "2026-12-07T14:29:57Z",
   "skipped": 0,
-  "until": "2026-12-13T21:56:49Z"
+  "until": "2026-12-14T14:29:57Z"
 }

@@ -1,6 +1,6 @@
 # quirq infra scorecard v0
 
-Window 2026-12-06T21:56:48Z to 2026-12-13T21:56:48Z, generated 2026-12-13T21:56:48Z from the results store.
+Window 2026-12-07T14:29:57Z to 2026-12-14T14:29:57Z, generated 2026-12-14T14:29:57Z from the results store.
 
 ## Collect incomplete
 
@@ -25,13 +25,13 @@ The collect before this card did not read everything, so the runs it missed are 
 
 | Metric | Value | Target | Detail |
 |---|---|---|---|
-| Gate time-to-green | 13.2 min | P1: p50 under 15 min, p90 under 30 min | p50 13.2 / p90 16.0 over 3 green gate runs; 1 red gate run(s) not counted |
-| Main-red time | 0 min/week | under 60 min/week | 2 post-submit commits |
-| Flake rate | 0 % | under 1% | 0 of 10 runs passed only on retry |
-| Gate runs passed | 75 % | measured | 3 of 4 gate runs passed |
-| Post-submit runs passed | 100 % | measured | 2 of 2 postsubmit runs passed |
-| Presubmit runs passed | 100 % | measured | 4 of 4 presubmit runs passed (1 cancelled or unknown not counted) |
-| Runs with no test results | 0 runs | 0 | of 11 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
+| Gate time-to-green | not measured | P1: p50 under 15 min, p90 under 30 min | waiting on V0-GAT-04 records queue-entry time on gate runs |
+| Main-red time | not measured | under 60 min/week | waiting on post-submit runs that store results (the sink on each repo's main) |
+| Flake rate | 0 % | under 1% | 0 of 2 runs passed only on retry |
+| Gate runs passed | not measured | measured | waiting on gate runs in the store |
+| Post-submit runs passed | not measured | measured | waiting on postsubmit runs in the store |
+| Presubmit runs passed | 100 % | measured | 2 of 2 presubmit runs passed (1 cancelled or unknown not counted) |
+| Runs with no test results | 0 runs | 0 | of 3 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
 | Failures fully recorded | not measured | 100% | waiting on held canary, rollback, auto-revert or fuzz records in the window (none opened) |
 
 ## Compatibility (qq without onboarding)
