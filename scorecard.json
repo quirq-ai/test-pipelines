@@ -102,7 +102,7 @@
       }
     ]
   },
-  "generated_at": "2026-12-22T00:48:20Z",
+  "generated_at": "2026-12-22T14:21:08Z",
   "not_measured": [
     {
       "detail": "",
@@ -279,7 +279,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "0 of 6 runs passed only on retry",
+        "detail": "0 of 4 runs passed only on retry",
         "extra": {},
         "name": "Flake rate",
         "target": "under 1%",
@@ -306,16 +306,16 @@
         "waiting_on": ""
       },
       {
-        "detail": "2 of 4 presubmit runs passed",
+        "detail": "0 of 2 presubmit runs passed",
         "extra": {},
         "name": "Presubmit runs passed",
         "target": "measured",
         "unit": "%",
-        "value": 50.0,
+        "value": 0.0,
         "waiting_on": ""
       },
       {
-        "detail": "of 6 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
+        "detail": "of 4 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
         "extra": {},
         "name": "Runs with no test results",
         "target": "0",
@@ -334,7 +334,7 @@
       }
     ]
   },
-  "since": "2026-12-15T00:48:20Z",
+  "since": "2026-12-15T14:21:08Z",
   "skipped": 0,
-  "until": "2026-12-22T00:48:20Z"
+  "until": "2026-12-22T14:21:08Z"
 }
