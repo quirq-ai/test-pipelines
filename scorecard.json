@@ -102,7 +102,7 @@
       }
     ]
   },
-  "generated_at": "2026-12-22T14:21:08Z",
+  "generated_at": "2026-12-22T23:18:37Z",
   "not_measured": [
     {
       "detail": "",
@@ -261,13 +261,16 @@
   "repos": {
     "quirq-ai/xo-space": [
       {
-        "detail": "1 green run(s) without a queue time",
-        "extra": {},
+        "detail": "p50 14.1 / p90 14.1 over 1 green gate run",
+        "extra": {
+          "p50": 14.1,
+          "p90": 14.1
+        },
         "name": "Gate time-to-green",
         "target": "P1: p50 under 15 min, p90 under 30 min",
         "unit": "min",
-        "value": null,
-        "waiting_on": "V0-GAT-04 records queue-entry time on gate runs"
+        "value": 14.1,
+        "waiting_on": ""
       },
       {
         "detail": "1 post-submit commits",
@@ -279,7 +282,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "0 of 4 runs passed only on retry",
+        "detail": "0 of 6 runs passed only on retry",
         "extra": {},
         "name": "Flake rate",
         "target": "under 1%",
@@ -306,16 +309,16 @@
         "waiting_on": ""
       },
       {
-        "detail": "0 of 2 presubmit runs passed",
+        "detail": "1 of 4 presubmit runs passed",
         "extra": {},
         "name": "Presubmit runs passed",
         "target": "measured",
         "unit": "%",
-        "value": 0.0,
+        "value": 25.0,
         "waiting_on": ""
       },
       {
-        "detail": "of 4 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
+        "detail": "of 6 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
         "extra": {},
         "name": "Runs with no test results",
         "target": "0",
@@ -334,7 +337,7 @@
       }
     ]
   },
-  "since": "2026-12-15T14:21:08Z",
+  "since": "2026-12-15T23:18:37Z",
   "skipped": 0,
-  "until": "2026-12-22T14:21:08Z"
+  "until": "2026-12-22T23:18:37Z"
 }
