@@ -1,6 +1,6 @@
 # quirq infra scorecard v0
 
-Window 2026-12-16T06:15:38Z to 2026-12-23T06:15:38Z, generated 2026-12-23T06:15:38Z from the results store.
+Window 2026-12-16T14:01:36Z to 2026-12-23T14:01:36Z, generated 2026-12-23T14:01:36Z from the results store.
 
 ## Collect incomplete
 
@@ -25,13 +25,13 @@ The collect before this card did not read everything, so the runs it missed are 
 
 | Metric | Value | Target | Detail |
 |---|---|---|---|
-| Gate time-to-green | 14.1 min | P1: p50 under 15 min, p90 under 30 min | p50 14.1 / p90 14.1 over 1 green gate run |
-| Main-red time | 0 min/week | under 60 min/week | 1 post-submit commits |
-| Flake rate | 0 % | under 1% | 0 of 6 runs passed only on retry |
-| Gate runs passed | 100 % | measured | 1 of 1 gate runs passed |
-| Post-submit runs passed | 100 % | measured | 1 of 1 postsubmit runs passed |
-| Presubmit runs passed | 25 % | measured | 1 of 4 presubmit runs passed |
-| Runs with no test results | 0 runs | 0 | of 6 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
+| Gate time-to-green | 13.1 min | P1: p50 under 15 min, p90 under 30 min | p50 13.1 / p90 13.9 over 2 green gate runs |
+| Main-red time | 0 min/week | under 60 min/week | 2 post-submit commits |
+| Flake rate | 0 % | under 1% | 0 of 9 runs passed only on retry |
+| Gate runs passed | 100 % | measured | 2 of 2 gate runs passed |
+| Post-submit runs passed | 100 % | measured | 2 of 2 postsubmit runs passed |
+| Presubmit runs passed | 40 % | measured | 2 of 5 presubmit runs passed |
+| Runs with no test results | 0 runs | 0 | of 9 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
 | Failures fully recorded | not measured | 100% | waiting on held canary, rollback, auto-revert or fuzz records in the window (none opened) |
 
 ## Compatibility (qq without onboarding)
