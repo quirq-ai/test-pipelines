@@ -1,6 +1,6 @@
 # quirq infra scorecard v0
 
-Window 2026-12-17T23:04:34Z to 2026-12-24T23:04:34Z, generated 2026-12-24T23:04:34Z from the results store.
+Window 2026-12-18T06:25:50Z to 2026-12-25T06:25:50Z, generated 2026-12-25T06:25:50Z from the results store.
 
 ## Collect incomplete
 
