@@ -68,12 +68,16 @@
           "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-39523210942-1-7b5449f5: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'f01a23445b162f16ccd98f754a1727642e39121c' on 'claude/project-thread-o6q2hi'",
           "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-39527296823-1-d9fa4d65: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'f50499074ba479f05649bb9e1d193d6472ff530c' on 'claude/project-thread-o6q2hi'",
           "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-39527296823-1-7a7e6c92: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'f50499074ba479f05649bb9e1d193d6472ff530c' on 'claude/project-thread-o6q2hi'",
-          "quirq-ai/test-pipelines artifact qq-results-github_quirq-ai_test-pipelines_52371784191_1_presubmit: run github/quirq-ai/test-pipelines/52371784191/1/presubmit: change 38 is not a pull request of its workflow run 52371784191"
+          "quirq-ai/test-pipelines artifact qq-results-github_quirq-ai_test-pipelines_52371784191_1_presubmit: run github/quirq-ai/test-pipelines/52371784191/1/presubmit: change 38 is not a pull request of its workflow run 52371784191",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-52379579807-1-efaabb24: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '8b9c0f08ad62359e2ce46101a94651bb498ad523' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-52379579807-1-3f9ff9e8: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '8b9c0f08ad62359e2ce46101a94651bb498ad523' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-52392816241-1-ca614518: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'c0cd60b997a5369edbd44869d75628f3b615fd52' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-52392816241-1-f83d48fe: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'c0cd60b997a5369edbd44869d75628f3b615fd52' on 'claude/project-thread-d1up7v'"
         ],
         "refused": 0,
         "refused_reasons": [],
         "repo": "quirq-ai/test-pipelines",
-        "skipped": 44
+        "skipped": 48
       },
       {
         "finished": true,
@@ -103,7 +107,7 @@
       }
     ]
   },
-  "generated_at": "2026-12-28T20:30:55Z",
+  "generated_at": "2026-12-28T22:42:58Z",
   "not_measured": [
     {
       "detail": "",
@@ -271,16 +275,16 @@
         "waiting_on": "V0-GAT-04 records queue-entry time on gate runs"
       },
       {
-        "detail": "",
+        "detail": "1 post-submit commits",
         "extra": {},
         "name": "Main-red time",
         "target": "under 60 min/week",
         "unit": "min/week",
-        "value": null,
-        "waiting_on": "post-submit runs that store results (the sink on each repo's main)"
+        "value": 0.0,
+        "waiting_on": ""
       },
       {
-        "detail": "0 of 1 runs passed only on retry",
+        "detail": "0 of 4 runs passed only on retry",
         "extra": {},
         "name": "Flake rate",
         "target": "under 1%",
@@ -298,25 +302,25 @@
         "waiting_on": ""
       },
       {
-        "detail": "",
+        "detail": "1 of 1 postsubmit runs passed",
         "extra": {},
         "name": "Post-submit runs passed",
         "target": "measured",
         "unit": "%",
-        "value": null,
-        "waiting_on": "postsubmit runs in the store"
+        "value": 100.0,
+        "waiting_on": ""
       },
       {
-        "detail": "",
+        "detail": "2 of 2 presubmit runs passed",
         "extra": {},
         "name": "Presubmit runs passed",
         "target": "measured",
         "unit": "%",
-        "value": null,
-        "waiting_on": "presubmit runs in the store"
+        "value": 100.0,
+        "waiting_on": ""
       },
       {
-        "detail": "of 1 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
+        "detail": "of 4 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
         "extra": {},
         "name": "Runs with no test results",
         "target": "0",
@@ -353,16 +357,16 @@
         "name": "Main-red time",
         "target": "under 60 min/week",
         "unit": "min/week",
-        "value": 491.9,
+        "value": 623.9,
         "waiting_on": ""
       },
       {
-        "detail": "0 of 16 runs passed only on retry",
+        "detail": "1 of 20 runs passed only on retry",
         "extra": {},
         "name": "Flake rate",
         "target": "under 1%",
         "unit": "%",
-        "value": 0.0,
+        "value": 5.0,
         "waiting_on": ""
       },
       {
@@ -384,16 +388,16 @@
         "waiting_on": ""
       },
       {
-        "detail": "7 of 8 presubmit runs passed",
+        "detail": "11 of 13 presubmit runs passed (1 cancelled or unknown not counted)",
         "extra": {},
         "name": "Presubmit runs passed",
         "target": "measured",
         "unit": "%",
-        "value": 87.5,
+        "value": 84.6,
         "waiting_on": ""
       },
       {
-        "detail": "of 16 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
+        "detail": "of 22 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
         "extra": {},
         "name": "Runs with no test results",
         "target": "0",
@@ -412,7 +416,7 @@
       }
     ]
   },
-  "since": "2026-12-21T20:30:55Z",
+  "since": "2026-12-21T22:42:58Z",
   "skipped": 0,
-  "until": "2026-12-28T20:30:55Z"
+  "until": "2026-12-28T22:42:58Z"
 }
