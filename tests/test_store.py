@@ -1119,7 +1119,7 @@ def test_a_merge_that_drops_records_is_caught(tmp_path):
     _git(d, "checkout", "-q", "results")
     _git(d, "merge", "-q", "--ff-only", "stale")
     assert store.check_append_only(d) == [
-        f"{store_head(d)[:12]}: D runs/b/run.json"]
+        f"{store_head(d)}: D runs/b/run.json"]
 
 
 def store_head(d):

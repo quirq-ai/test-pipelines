@@ -251,8 +251,11 @@ last step, so the `scorecard` writer turns red on the monitoring dashboard's Hea
 every later run stays red until the cause is dealt with. The history cannot be rewritten, so a
 person reviews the flagged commit (its id is in the step's output) and, if it was harmless (for
 example a mistaken edit that a later commit reverted), adds its full id to
-`.github/results-accepted.txt` with `#` and why, in a reviewed pull request. The check skips the
-commits listed there and no others; a malformed line fails the check.
+`.github/results-accepted.txt` with `#` and why, in a pull request a person reviews (by
+convention: no rule enforces a review of that file). The check skips the commits listed there and
+no others; a malformed line fails the check. It names each flagged commit by its full 40-character
+id, ready to copy. A commit that reverts a flagged edit edits the record again, so it is flagged
+too and needs its own line (a revert that only re-adds a deleted record is an addition).
 
 ## Retry, then compare with base (V0-TST-03)
 
@@ -657,8 +660,11 @@ column, never as the repo failing.
 - It never blocks a merge, is never a required check and opens no issues.
 - Only presubmit's capabilities run (`fetch`, `build`, `test`; `compat.CHECKED_CAPABILITIES`): a
   kind's interim `run`, `deploy` or `bench` command never runs in the check. A cancelled compat run
-  (its concurrency group gave way) publishes nothing, and the plan artifact is kept 14 days, so
-  re-running an older compat run's failed jobs still publishes.
+  publishes nothing when its plan job did not succeed (its concurrency group gave way before the
+  plan ran); one whose plan ran is published, a cancelled repo job as that repo's crash. The plan
+  artifact is kept 14 days, so a full re-run of an older compat run still publishes; re-running
+  only its failed jobs may not, since publish looks for that attempt's plan
+  (`compat-plan-<attempt>`), which only a full re-run uploads.
 - Known limits (test-pipelines #36): the card names the skip file's repos, not the archived ones
   the plan leaves out; the workflow names its toolchains (setup-python, setup-node), so a new
   toolchain such as Go needs a workflow edit; a repo `x`'s qq bundle and a repo named `x_qq` would

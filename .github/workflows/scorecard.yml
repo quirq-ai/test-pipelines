@@ -51,6 +51,7 @@ jobs:
       - name: the store has only ever added records
         id: history
         continue-on-error: true
+        timeout-minutes: 10
         run: |
           rc=0; git ls-remote --exit-code origin refs/heads/results >/dev/null || rc=$?
           if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then echo "::error::ls-remote failed (exit $rc)"; exit 1; fi
