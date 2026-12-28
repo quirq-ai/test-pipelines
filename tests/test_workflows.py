@@ -133,5 +133,7 @@ def test_scorecard_checks_the_store_and_fails_only_at_the_end():
     push = text.index("git push origin HEAD:refs/heads/results")
     final = text.index("if: always() && steps.history.outcome == 'failure'")
     assert history < collect < staged < push < final
-    assert text.rstrip().endswith("exit 1")
+    job_end = text.find("\n  recurrence:")       # the next job, if any
+    assert final < (job_end if job_end >= 0 else len(text))
+    assert "exit 1" in text[final:job_end if job_end >= 0 else None]
     assert (WORKFLOWS.parent / "results-accepted.txt").is_file()

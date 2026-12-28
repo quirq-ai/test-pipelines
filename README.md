@@ -553,6 +553,32 @@ and the action does not read the store. TODO(expert): a durable mark the action 
 opening an issue. The `failure-demo` workflow proves the done-when against the real API
 with a planted held canary, then links and closes it with the `link` action.
 
+## Failure classes and recurrence (V1-TST-04)
+
+Every failure record has a class: `<kind>/<stage>/<signal>` from its public labels, with `-` for
+an empty one, so two held canaries that fired the same probe signal share a class. A
+`failure_class` link (`qqresults failure link <id> --failure-class NAME`) names the class instead,
+but the public store keeps a link value only when it is a commit, digest or URL of the org, so a
+class name is stored as `withheld` and the derived class stands. TODO(suraj): whether class names
+from a fixed list may be public, like the stage and signal labels.
+
+After every collect, the `scorecard` workflow's `recurrence` job (`qqresults recurrence`) looks
+for a class seen `same_class_count` times (2) within `window_days` (14), from infra-config
+postmortem.toml `[recurrence]`. Each opens one "close the class" work item: an issue labelled
+`qq-close-the-class` in this repo, found again by the marker its body starts with, listing the
+records and what closes it (`closed_by`: a new test, fuzz target or corpus entry, gate or health
+signal that lands and runs). A later occurrence updates the issue, and reopens it when it was
+closed before that record opened. Only the record kinds a postmortem trigger covers count (the
+`records` lists of the triggers whose postmortem is not just `track`, so not post-submit-red's
+red runs, two of which share a class whatever test failed; until infra-config has them, held
+canaries, rollbacks, auto-reverts and fuzz findings), never the planted demo record. The issue carries
+record ids, kinds, repos and the class, all public already. The job has `issues: write` and
+`contents: read` only.
+
+The store holds only the records `collect` reads: today the repos the scorecard workflow lists,
+so failure records the release pipeline opens in its own repo are not in it yet, and their
+classes are not counted.
+
 ## The compatibility check
 
 Every public repo of the org should work with qq without being onboarded (no gate, rulesets,
@@ -634,6 +660,7 @@ qqresults scorecard --store .qq/store --compat-skip .github/compat-skip.toml
 | V1-TST-01 | Quarantine with expiry | | in review |
 | V1-TST-02 | Exoneration of known flakes | | in review |
 | V1-TST-03 | New-test flakiness check | | in review |
+| V1-TST-04 | Failure classes and recurrence | | in review |
 
 ## Working here
 

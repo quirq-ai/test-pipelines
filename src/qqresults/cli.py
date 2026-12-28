@@ -23,6 +23,9 @@
     qqresults flakes show|write --store DIR --repo OWNER/NAME [--infra-config DIR] [--all]
         Flake rate per test in the repo's gate and post-submit runs (V1-TST-01); write puts the
         history the sink's --history reads at derived/flakes/<owner>/<repo>.json (V1-TST-02/03).
+    qqresults recurrence --store DIR [--infra-config DIR] [--file-issues OWNER/NAME]
+        Failure classes seen same_class_count times in window_days (postmortem.toml
+        [recurrence]); --file-issues opens or updates one close-the-class issue each (V1-TST-04).
     qqresults quarantine check|add [--file infra/quarantine.toml] [--test ID --issue URL --days N]
         The repo's quarantine list (V1-TST-01): check fails on an expired or malformed entry;
         add appends one, expiring in --days (at most flakes.toml max_days).
@@ -56,7 +59,7 @@ import re
 import sys
 from pathlib import Path
 
-from qqresults import __version__, backends, bundle, compat, failures, flakes, policy, quarantine, scorecard, sink, store
+from qqresults import __version__, backends, bundle, compat, failures, flakes, policy, quarantine, recurrence, scorecard, sink, store
 from qqresults.errors import Error
 from qqresults.model import FailureKind, Run, RunKind
 
@@ -255,6 +258,26 @@ def cmd_flakes(args) -> int:
             if args.all or x.flaky or x.failed:
                 print(f"  {x.rate_pct:6.2f}%  {x.flaky:3}/{x.runs:<3} flaky  {x.failed:3} failed  "
                       f"{t}{'  (known flaky)' if t in known else ''}")
+    for message in st.skipped.values():
+        print(f"qqresults: warning: {message}", file=sys.stderr)
+    return 0
+
+
+def cmd_recurrence(args) -> int:
+    rule = (recurrence.rule_from_infra_config(Path(args.infra_config)) if args.infra_config
+            else recurrence.Rule())
+    st = store.open_store(args.store)
+    found = recurrence.find(st.failures(), dt.datetime.now(dt.UTC), rule)
+    for rc in found:
+        print(f"{rc.cls}: {len(rc.records)} records in {rule.window_days} days: "
+              + ", ".join(s.record.id for s in rc.records))
+    if not found:
+        print(f"no failure class recurred ({rule.same_class_count} or more in {rule.window_days} days)")
+    if args.file_issues and found:
+        gh = backends.load("github")
+        for line in recurrence.file_items(found, args.file_issues, os.environ.get("GITHUB_TOKEN", ""),
+                                          rule, gh.api):
+            print(line)
     for message in st.skipped.values():
         print(f"qqresults: warning: {message}", file=sys.stderr)
     return 0
@@ -501,6 +524,13 @@ def build_parser() -> argparse.ArgumentParser:
     fl.add_argument("--infra-config", metavar="PATH", help="[exoneration] thresholds from flakes.toml")
     fl.add_argument("--all", action="store_true", help="show: every test, not only the flaky ones")
     fl.set_defaults(func=cmd_flakes)
+
+    rc = sub.add_parser("recurrence", help="failure classes seen twice: close-the-class items")
+    rc.add_argument("--store", required=True)
+    rc.add_argument("--infra-config", metavar="PATH", help="[recurrence] and triggers from postmortem.toml")
+    rc.add_argument("--file-issues", metavar="OWNER/NAME",
+                    help="open or update one qq-close-the-class issue per class there (GITHUB_TOKEN)")
+    rc.set_defaults(func=cmd_recurrence)
 
     qa = sub.add_parser("quarantine", help="the repo's quarantine list (V1-TST-01)")
     qa.add_argument("action", choices=["check", "add"])
