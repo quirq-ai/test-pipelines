@@ -19,8 +19,10 @@ permissions:
   actions: read      # the compat run's jobs and its plan artifact
 jobs:
   publish:
-    # A cancelled compat run (its concurrency group gave way to a newer one, often before the plan
-    # ran) has nothing to publish and is not a failure of this workflow (#36 N3).
+    # A cancelled compat run whose plan job did not succeed (its concurrency group gave way to a
+    # newer one before the plan ran) has nothing to publish and is not a failure of this workflow
+    # (#36 N3): `--cancelled` publishes nothing then. One whose plan ran (a repo job cancelled at
+    # its time limit) is published, that repo as a CRASH.
     # Only a run of compat.yml on this repo's main, from its schedule or a dispatch: workflow_run
     # also fires for runs on other branches. head_branch is a ref's short name, so a tag named
     # main passes it: the first step refuses to publish while such a tag exists and checks that
@@ -30,7 +32,6 @@ jobs:
       && github.event.workflow_run.head_repository.full_name == github.repository
       && github.event.workflow_run.path == '.github/workflows/compat.yml'
       && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event)
-      && github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -58,10 +59,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           COMPAT_RUN_ID: ${{ github.event.workflow_run.id }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
         run: |
+          args=(); [ "$CONCLUSION" != cancelled ] || args+=(--cancelled)
           tools/bin/qqresults compat publish --repo "$GITHUB_REPOSITORY" --run-id "$COMPAT_RUN_ID" \
-            --out "$RUNNER_TEMP/compat"
+            --out "$RUNNER_TEMP/compat" "${args[@]}"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        if: steps.bundle.outputs.bundle != ''
         with:
           name: ${{ steps.bundle.outputs.name }}
           path: ${{ steps.bundle.outputs.bundle }}

@@ -1,0 +1,3 @@
+# Commits on the results branch whose edits or deletes of records a person reviewed and accepted
+# (README, "When the check fails"). One full commit id per line, then # and why. The scorecard
+# workflow's history check skips these and no others. Empty: no commit has needed it.

@@ -214,13 +214,26 @@ failure record's links are additive: a later default-branch run can add links (a
 record) to a record an earlier run opened, and a record with a digested subject may carry any id,
 so a default-branch run of an allowed workflow can add to any record of its repo.
 
-The `results` branch is only ever added to, by the `scorecard` workflow. Before it collects, the
+The `results` branch is only ever added to, by the `scorecard` workflow. Each run, the
 workflow runs `qqresults check-store` over the branch's whole history (a blob-less clone, trees
-only), and before it pushes, over the staged changes: an edit, delete, rename or type change of
-anything but `scorecard.md`, `scorecard.json` and `derived/` (files recomputed from the records)
-fails the step, so the writer turns red on the dashboard and nothing is pushed. Gate's
-`qq-state-branches` ruleset (gate `settings/github.toml`, applied with the repo rulesets at gate
-`6610664`) blocks force-pushes and deletion of it, so nothing can rewrite the stored history.
+only; a merge is compared with each of its parents), and before it pushes, over the staged
+changes: an edit, delete, rename or type change of anything but `scorecard.md`,
+`scorecard.json` and `derived/` (files recomputed from the records) is a violation. A staged
+violation fails the save step and nothing is pushed. Gate's `qq-state-branches` ruleset (gate
+`settings/github.toml`, applied with the repo rulesets at gate `6610664`) blocks force-pushes and
+deletion of it, so the stored history cannot be rewritten; a missing branch is started afresh,
+which only that ruleset prevents.
+
+### When the check fails
+
+A violation in the history does not stop collecting, since artifacts expire: the run still
+collects and saves new records (the staged check still guards that push), then fails at its
+last step, so the `scorecard` writer turns red on the monitoring dashboard's Health page, and
+every later run stays red until the cause is dealt with. The history cannot be rewritten, so a
+person reviews the flagged commit (its id is in the step's output) and, if it was harmless (for
+example a mistaken edit that a later commit reverted), adds its full id to
+`.github/results-accepted.txt` with `#` and why, in a reviewed pull request. The check skips the
+commits listed there and no others; a malformed line fails the check.
 
 ## Retry, then compare with base (V0-TST-03)
 

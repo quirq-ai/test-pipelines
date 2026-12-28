@@ -33,16 +33,21 @@ jobs:
             git worktree add --orphan -b results .qq/store
           fi
       # Write-once (README, "The results store"): no commit on the branch ever edited or deleted
-      # a record, only added one. Checked on a blob-less clone of its whole history (trees only),
-      # before anything is collected; a failure turns this writer red on the dashboard.
+      # a record, only added one. Checked on a blob-less clone of its whole history (trees only).
+      # A failure does not stop collecting (artifacts expire), and new records are still saved
+      # (the staged check below guards that push); the last step then fails the job, so this
+      # writer turns red on the monitoring dashboard's Health page (README, "When the check
+      # fails"). Commits a person reviewed and accepted are listed in .github/results-accepted.txt.
       - name: the store has only ever added records
+        id: history
+        continue-on-error: true
         run: |
           rc=0; git ls-remote --exit-code origin refs/heads/results >/dev/null || rc=$?
           if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then echo "::error::ls-remote failed (exit $rc)"; exit 1; fi
           if [ "$rc" = 0 ]; then
             git clone --quiet --bare --filter=blob:none --single-branch --branch results \
               "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$RUNNER_TEMP/results.git"
-            qqresults check-store --store "$RUNNER_TEMP/results.git"
+            qqresults check-store --store "$RUNNER_TEMP/results.git" --accept .github/results-accepted.txt
           fi
       # TODO(expert): read the repo list from infra-config repos.toml (through qqcfg) once it
       # lists the infra repos too.
@@ -98,3 +103,9 @@ jobs:
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -q -m "results: collect at ${GITHUB_SHA::12} (run ${GITHUB_RUN_ID})"
           git push origin HEAD:refs/heads/results
+      # Last, so collecting and saving happened first (README, "When the check fails").
+      - name: the history check passed
+        if: always() && steps.history.outcome == 'failure'
+        run: |
+          echo "::error::the results branch has a commit that edited or deleted a record (see the step 'the store has only ever added records')"
+          exit 1

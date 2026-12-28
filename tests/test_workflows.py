@@ -113,3 +113,25 @@ def test_scorecard_collects_compat_verdicts_only_from_compat_publish():
 def test_the_skip_list_reads():
     skip = compat.read_skip(WORKFLOWS.parent / "compat-skip.toml")
     assert skip and all(reason.strip() for reason in skip.values())
+
+
+def test_compat_publish_decides_a_cancelled_run_on_its_plan_job():
+    text = PUBLISH.read_text()
+    assert "conclusion != 'cancelled'" not in text
+    assert 'args=(); [ "$CONCLUSION" != cancelled ] || args+=(--cancelled)' in text
+    assert "if: steps.bundle.outputs.bundle != ''" in text
+    assert "retention-days: 14" in COMPAT.read_text()
+
+
+def test_scorecard_checks_the_store_and_fails_only_at_the_end():
+    text = (WORKFLOWS / "scorecard.yml").read_text()
+    history = text.index("qqresults check-store --store \"$RUNNER_TEMP/results.git\" "
+                         "--accept .github/results-accepted.txt")
+    assert "id: history\n        continue-on-error: true" in text
+    collect = text.index("qqresults collect")
+    staged = text.index("qqresults check-store --store . --staged --against refs/remotes/origin/results")
+    push = text.index("git push origin HEAD:refs/heads/results")
+    final = text.index("if: always() && steps.history.outcome == 'failure'")
+    assert history < collect < staged < push < final
+    assert text.rstrip().endswith("exit 1")
+    assert (WORKFLOWS.parent / "results-accepted.txt").is_file()

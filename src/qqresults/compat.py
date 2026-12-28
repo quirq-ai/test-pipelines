@@ -369,9 +369,16 @@ def _result(run_id: str, test_id: str, status: Status, message: str) -> Result:
 
 
 def publish(api: str, repo: str, compat_run: int, origin: dict, token: str, out: Path,
-            get, unzip) -> Path:
-    """Write the compat run's bundles under out/<artifact name> and return that directory."""
+            get, unzip, cancelled: bool = False) -> Path | None:
+    """Write the compat run's bundles under out/<artifact name> and return that directory.
+
+    A cancelled run whose plan job did not succeed (its concurrency group gave way to a newer one
+    before the plan ran) has nothing to publish: None (#36 N3). A cancelled run whose plan job
+    did succeed is published like any other: a repo job that was cancelled is that repo's CRASH."""
     jobs = run_jobs(api, repo, compat_run, token, get)
+    if cancelled and not any(j.get("name") == PLAN_JOB and j.get("conclusion") == "success"
+                             for j in jobs):
+        return None
     plan_data = fetch_plan(api, repo, compat_run, jobs, token, get, unzip)
     path = out / f"{ARTIFACT_PREFIX}{compat_run}-{origin['run_id']}-{origin['attempt']}"
     path.mkdir(parents=True, exist_ok=False)
