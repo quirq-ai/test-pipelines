@@ -27,12 +27,14 @@ def put(st, tmp_path, n, kind, commit, tests, attempt=1, job="unit", role="", fi
     st.import_dir(next(d.iterdir()))
 
 
-def test_history_counts_flaky_runs_per_test_from_gate_and_postsubmit_only(tmp_path):
+def test_history_counts_flaky_runs_per_test_from_postsubmit_only(tmp_path):
     st = FileStore(tmp_path / "store")
     for n in range(10):
         status = "FLAKY" if n < 3 else "EXPECTED"
         put(st, tmp_path, n, "postsubmit", f"{n:040x}", {"t::a": status, "t::b": "EXPECTED"})
     put(st, tmp_path, 50, "presubmit", "f" * 40, {"t::pr": "UNEXPECTED"})            # never counted
+    put(st, tmp_path, 52, "gate", "d" * 40, {"t::queued": "FLAKY", "t::b": "FLAKY"})  # may never land
+    put(st, tmp_path, 53, "postsubmit", "c" * 40, {"t::b": "EXPECTED"}, role="retry")  # not a first run
     put(st, tmp_path, 51, "postsubmit", "e" * 40, {"t::b": "UNEXPECTED"})              # one job, two attempts:
     put(st, tmp_path, 51, "postsubmit", "e" * 40, {"t::b": "EXPECTED"}, attempt=2)    # failed, then passed
     h = flakes.history(st, "o/x", NOW)
@@ -42,10 +44,25 @@ def test_history_counts_flaky_runs_per_test_from_gate_and_postsubmit_only(tmp_pa
     assert (stats["t::b"].runs, stats["t::b"].flaky) == (11, 1)
 
 
+def test_exonerated_then_unexpected_is_a_failure_not_a_flake(tmp_path):
+    st = FileStore(tmp_path / "store")
+    put(st, tmp_path, 1, "postsubmit", "e" * 40, {"t::b": "EXONERATED"})
+    put(st, tmp_path, 1, "postsubmit", "e" * 40, {"t::b": "UNEXPECTED"}, attempt=2)
+    stats = flakes.per_test(st, "o/x", "2026-12-14T00:00:00Z", "2026-12-28T12:00:00Z")
+    assert (stats["t::b"].runs, stats["t::b"].flaky, stats["t::b"].failed) == (1, 0, 1)
+
+
+def test_the_flake_rate_threshold_counts(tmp_path):
+    th = flakes.Thresholds(min_runs=10, min_flaky_runs=3, min_flake_rate_pct=5.0)
+    assert th.known_flaky(60, 3) is True           # exactly 5 %
+    assert th.known_flaky(61, 3) is False          # under 5 %
+    assert th.known_flaky(10, 2) is False
+
+
 def test_too_few_runs_is_not_known_flaky(tmp_path):
     st = FileStore(tmp_path / "store")
     for n in range(4):
-        put(st, tmp_path, n, "gate", f"{n:040x}", {"t::a": "FLAKY"})
+        put(st, tmp_path, n, "postsubmit", f"{n:040x}", {"t::a": "FLAKY"})
     assert flakes.history(st, "o/x", NOW)["known_flaky"] == []
     assert flakes.history(st, "o/x", NOW, flakes.Thresholds(min_runs=4))["known_flaky"][0]["test"] == "t::a"
 
@@ -66,13 +83,35 @@ def failing(*tests):
                    reason=f"{len(tests)} unexpected test(s)")
 
 
-def test_a_known_flaky_failure_does_not_block_and_is_counted(tmp_path):
+def flaky_with(*tests):
+    return Verdict(run_id="r", passed=True, counts={"EXPECTED": 1, "FLAKY": len(tests)},
+                   tests=[CaseVerdict(t, "FLAKY", "passed on retry") for t in tests],
+                   reason="")
+
+
+def test_a_known_flaky_flake_is_counted_apart(tmp_path):
+    h = flakes.read(history_file(tmp_path), "o/x", NOW)
+    v = flakes.exonerate_known(flaky_with("t::known"), h)
+    assert v.passed and v.counts == {"EXPECTED": 1, "KNOWN_FLAKY": 1}
+    assert "known flaky: 5 of 20 post-submit runs" in v.tests[0].reason
+
+
+def test_a_known_flaky_test_that_fails_every_run_still_blocks(tmp_path):
     h = flakes.read(history_file(tmp_path), "o/x", NOW)
     v = flakes.exonerate_known(failing("t::known"), h)
-    assert v.passed and v.counts == {"EXPECTED": 1, "KNOWN_FLAKY": 1}
-    assert "known flaky: 5 of 20" in v.tests[0].reason
-    v = flakes.exonerate_known(failing("t::known", "t::other"), h)
-    assert not v.passed and v.counts["UNEXPECTED"] == 1
+    assert not v.passed and v.counts == {"EXPECTED": 1, "UNEXPECTED": 1}
+    assert "not exonerated" in v.tests[0].reason
+
+
+def test_a_whole_step_is_never_known_flaky(tmp_path):
+    h = flakes.read(history_file(tmp_path, tests=("qq::test (x)",), flaky=("qq::test (x)",)), "o/x", NOW)
+    v = flakes.exonerate_known(flaky_with("qq::test (x)"), h)
+    assert v.counts == {"EXPECTED": 1, "FLAKY": 1}
+
+
+def test_future_dated_history_knows_no_flakes(tmp_path):
+    h = flakes.read(history_file(tmp_path, at="2026-12-28T13:00:00Z"), "o/x", NOW)
+    assert h.known_flaky == {} and "older than" in h.note
 
 
 @pytest.mark.parametrize("change, note", [
@@ -83,6 +122,11 @@ def test_a_stale_or_foreign_history_exonerates_nothing(tmp_path, change, note):
     h = flakes.read(history_file(tmp_path, **change), "o/x", NOW)
     assert note in h.note
     assert not flakes.exonerate_known(failing("t::known"), h).passed
+
+
+def test_an_empty_history_finds_nothing_new():
+    assert flakes.new_tests([Result(run_id="r", test_id="t::x", status="PASS", expected=True)],
+                            flakes.History()) == []
 
 
 def test_no_history_says_so(tmp_path):
@@ -120,3 +164,39 @@ def test_over_max_new_tests_only_the_first_are_rerun_and_it_says_so(tmp_path, st
     _, b = sink.sink(run, ["results/*.xml"], repo, tmp_path / "out", rerun_cmd=CMD, history=h,
                      policy=Policy(max_new_tests=2))
     assert b.verdict.passed and "3 new tests, over max_new_tests (2)" in b.verdict.reason
+
+
+def test_a_new_test_that_fails_first_and_passes_on_retry_is_refused(tmp_path, state):
+    # Audit M1a: the flakier the test, the likelier its first run fails.
+    repo, _ = repo_with(tmp_path, "t::ok pass\n", "t::ok pass\nt::new flaky\n")
+    run = first_run(repo, tmp_path)
+    h = flakes.read(history_file(tmp_path, tests=("t::ok",), flaky=()), "o/x", NOW)
+    _, b = sink.sink(run, ["results/*.xml"], repo, tmp_path / "out", rerun_cmd=CMD, history=h)
+    assert not b.verdict.passed
+    [c] = b.verdict.tests
+    assert (c.test_id, c.status) == ("t::new", "UNEXPECTED") and "did not pass every run (FLAKY)" in c.reason
+    assert not [i for i in b.verdict.inputs if "/newtest" in i]
+
+
+def test_a_test_refused_in_the_queue_is_still_new_next_time(tmp_path, state):
+    # Audit M1b: a failed merge-queue run never makes a test known.
+    st = FileStore(tmp_path / "store")
+    put(st, tmp_path, 1, "postsubmit", "a" * 40, {"t::ok": "EXPECTED"})
+    put(st, tmp_path, 2, "gate", "b" * 40, {"t::ok": "EXPECTED", "t::new": "UNEXPECTED"})
+    assert flakes.history(st, "o/x", NOW)["known_tests"] == ["t::ok"]
+
+
+def test_a_new_test_with_no_result_in_a_rerun_is_refused_and_says_so():
+    v = Verdict(run_id="r", passed=True, counts={"EXPECTED": 2}, tests=[], reason="")
+    out = flakes.refuse_flaky_new(v, {"t::new": (0, 2, 5)})
+    assert not out.passed and "had no result in 2 of 5 extra runs" in out.tests[0].reason
+
+
+@pytest.mark.parametrize("on, status", [(True, "KNOWN_FLAKY"), (False, "FLAKY")])
+def test_exonerate_known_flakes_switch(tmp_path, state, on, status):
+    repo, _ = repo_with(tmp_path, "t::ok pass\nt::known flaky\n", "t::ok pass\nt::known flaky\n")
+    run = first_run(repo, tmp_path)
+    h = flakes.read(history_file(tmp_path), "o/x", NOW)
+    _, b = sink.sink(run, ["results/*.xml"], repo, tmp_path / "out", rerun_cmd=CMD, history=h,
+                     policy=Policy(exonerate_known_flakes=on))
+    assert b.verdict.passed and [c.status for c in b.verdict.tests] == [status]

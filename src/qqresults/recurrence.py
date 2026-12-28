@@ -13,14 +13,14 @@ by the marker its body starts with. It lists the records and says what closes it
 A later occurrence updates the issue, and reopens it when it was closed before that record opened:
 the fix did not close the class. Only the record kinds a postmortem trigger covers count (the
 `records` lists of the triggers whose postmortem is not just "track", when infra-config has them;
-else held canaries, rollbacks, auto-reverts and fuzz findings), and never the planted demo record. The issue carries only public values:
-record ids, kinds and the class.
+else held canaries, rollbacks, auto-reverts and fuzz findings), and never the planted demo record
+or a security record, which is never mirrored to a public issue. The issue carries only public
+values: record ids, kinds and the class.
 """
 from __future__ import annotations
 
 import datetime as dt
 import hashlib
-import importlib.util
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -46,14 +46,13 @@ class Rule:
 
 
 def rule_from_infra_config(root: Path) -> Rule:
-    path = Path(root) / "tools" / "qqcfg.py"
-    spec = importlib.util.spec_from_file_location("qqcfg", path)
-    if spec is None or not path.is_file():
-        raise RecurrenceError(f"{path}: not an infra-config checkout (no tools/qqcfg.py)")
-    qqcfg = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(qqcfg)
+    """[recurrence] and the triggers of an infra-config checkout's postmortem.toml (infra.py)."""
+    from qqresults import infra
     try:
-        pm = qqcfg.load(Path(root))["postmortem"]
+        pm = infra.read(Path(root), "postmortem")
+    except infra.InfraConfigError as e:
+        raise RecurrenceError(str(e)) from None
+    try:
         rec = pm["recurrence"]
         # A trigger that only tracks its record (post-submit-red) writes no postmortem, so its
         # kinds are not a class to close: two red runs of unrelated tests share one class.
@@ -62,7 +61,7 @@ def rule_from_infra_config(root: Path) -> Rule:
         return Rule(same_class_count=int(rec["same_class_count"]), window_days=int(rec["window_days"]),
                     closed_by=tuple(rec["closed_by"]),
                     kinds=tuple(dict.fromkeys(listed)) if listed else DEFAULT_KINDS)
-    except (KeyError, TypeError, ValueError, getattr(qqcfg, "ConfigError", ValueError)) as e:
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
         raise RecurrenceError(f"{root}: config/postmortem.toml has no usable [recurrence]: {e}") from None
 
 
@@ -97,7 +96,9 @@ def find(states, now: dt.datetime, rule: Rule = Rule()) -> list[Recurring]:
     by_class: dict[str, list] = defaultdict(list)
     for st in states:
         r = st.record
-        if r.kind not in rule.kinds or r.id in DEMO_RECORDS or r.opened_at < since:
+        # A security record is never mirrored to a public issue (failures.py), and a
+        # close-the-class issue would list it: it stays out (its owners handle it privately).
+        if r.kind not in rule.kinds or r.id in DEMO_RECORDS or r.opened_at < since or st.security:
             continue
         by_class[failure_class(st)].append(st)
     out = []

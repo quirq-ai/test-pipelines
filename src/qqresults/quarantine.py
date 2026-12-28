@@ -158,7 +158,7 @@ def apply(v: Verdict, q: Quarantine, today: dt.date) -> Verdict:
         counts[VerdictStatus.QUARANTINED.value] = counts.get(VerdictStatus.QUARANTINED.value, 0) + moved
     unexpected = counts.get(VerdictStatus.UNEXPECTED.value, 0)
     no_results = v.reason.startswith("no test results")
-    reasons = [r for r in (v.reason,) if r and not r.endswith("unexpected test(s)")]
+    reasons = [r for r in v.reason.split("; ") if r and not r.endswith("unexpected test(s)")]
     if unexpected:
         reasons.insert(0, f"{unexpected} unexpected test(s)")
     if q.problems:
@@ -169,6 +169,14 @@ def apply(v: Verdict, q: Quarantine, today: dt.date) -> Verdict:
         reasons = [v.reason] + [r for r in reasons if r != v.reason]
     return Verdict(run_id=v.run_id, passed=passed, counts=dict(sorted(counts.items())), tests=tests,
                    reason="; ".join(dict.fromkeys(reasons)), inputs=v.inputs)
+
+
+def only_landed(change: Quarantine, base: Quarantine) -> Quarantine:
+    """The change's list with only the entries its base already has (the base's own entry: its
+    issue and expiry), so a change cannot quarantine the test it breaks. An entry the change adds
+    or renews applies once it lands. The change's own problems still fail the run."""
+    return Quarantine(entries={t: e for t, e in base.entries.items() if t in change.entries},
+                      problems=change.problems)
 
 
 def add(path: Path, test_id: str, issue: str, today: dt.date, days: int, max_days: int = 14,

@@ -220,8 +220,8 @@ def cmd_scorecard(args) -> int:
                                compat.read_skip(Path(args.compat_skip)) if args.compat_skip else None)
     if args.collect_report:
         card.collect = scorecard.collect_status(Path(args.collect_report))
-    rule = (recurrence.rule_from_infra_config(Path(args.infra_config)) if args.infra_config
-            else None)
+    rule = (_or_default(lambda: recurrence.rule_from_infra_config(Path(args.infra_config)), None,
+                        "postmortem.toml") if args.infra_config else None)
     card.org = scorecard.org_metrics(st, until, Path(args.precision) if args.precision else None,
                                      Path(args.rollbacks) if args.rollbacks else None, rule)
     for message in st.skipped.values():
@@ -240,8 +240,20 @@ def _date(text: str) -> dt.date:
         raise argparse.ArgumentTypeError(f"not a date like 2026-12-28: {text!r}") from None
 
 
+def _or_default(load, default, what: str):
+    """For the scorecard job's commands: an infra-config file that does not read leaves the
+    built-in values in place with a warning, so one bad config file never stops collecting or
+    blanks the card. The sink and quarantine commands stay strict."""
+    try:
+        return load()
+    except Error as e:
+        print(f"qqresults: warning: {what}: {e}; using the built-in values", file=sys.stderr)
+        return default
+
+
 def cmd_flakes(args) -> int:
-    pol = policy.from_infra_config(Path(args.infra_config)) if args.infra_config else policy.Policy()
+    pol = (_or_default(lambda: policy.from_infra_config(Path(args.infra_config)), policy.Policy(),
+                       "flakes.toml") if args.infra_config else policy.Policy())
     st = store.open_store(args.store)
     now = dt.datetime.now(dt.UTC)
     for repo in args.repo:
@@ -256,8 +268,8 @@ def cmd_flakes(args) -> int:
         stats = flakes.per_test(st, repo, since, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
         known = {f["test"] for f in h["known_flaky"]}
         rows = sorted(stats.items(), key=lambda kv: (-kv[1].rate_pct, kv[0]))
-        print(f"{repo}: {len(stats)} tests in {pol.thresholds.window_days} days of gate and "
-              f"post-submit runs; {len(known)} known flaky")
+        print(f"{repo}: {len(stats)} tests in {pol.thresholds.window_days} days of post-submit "
+              f"runs; {len(known)} known flaky")
         for t, x in rows:
             if args.all or x.flaky or x.failed:
                 print(f"  {x.rate_pct:6.2f}%  {x.flaky:3}/{x.runs:<3} flaky  {x.failed:3} failed  "
@@ -268,7 +280,8 @@ def cmd_flakes(args) -> int:
 
 
 def cmd_recurrence(args) -> int:
-    rule = (recurrence.rule_from_infra_config(Path(args.infra_config)) if args.infra_config
+    rule = (_or_default(lambda: recurrence.rule_from_infra_config(Path(args.infra_config)),
+                        recurrence.Rule(), "postmortem.toml") if args.infra_config
             else recurrence.Rule())
     st = store.open_store(args.store)
     found = recurrence.find(st.failures(), dt.datetime.now(dt.UTC), rule)
@@ -696,8 +709,12 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"compat {args.action} needs " + ", ".join(
                 "--" + m.replace("_", "-") for m in missing))
     try:
-        if args.command in ("failure", "collect") and args.infra_config:
+        if args.command == "failure" and args.infra_config:
             failures.use_labels(failures.labels_from_infra_config(Path(args.infra_config)))
+        elif args.command == "collect" and args.infra_config:
+            failures.use_labels(_or_default(
+                lambda: failures.labels_from_infra_config(Path(args.infra_config)), None,
+                "postmortem.toml [labels]"))
         return args.func(args)
     except Error as e:
         print(f"qqresults: {e}", file=sys.stderr)

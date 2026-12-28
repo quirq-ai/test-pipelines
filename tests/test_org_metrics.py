@@ -75,3 +75,12 @@ def test_the_card_shows_the_org_rows(tmp_path):
     assert "| Recurring failure classes | 0 | 0 |" in text
     assert "| Revert precision | not measured |" in text
     assert "| Rollback time | not measured |" in text
+
+
+def test_rollback_records_with_nan_or_a_bad_time_do_not_read(tmp_path):
+    d = tmp_path / "rollbacks"
+    write(d / "a.json", '{"schema": "qq-rollback-time/1", "trigger": "drill", '
+                        '"finished_at": "2026-12-01T00:00:00Z", "seconds": NaN}')
+    write(d / "b.json", rb(10, "drill", "2026-12-01 | injected"))
+    m = scorecard.rollback_time(d)
+    assert not m.measured and "2 record(s) did not read" in m.detail

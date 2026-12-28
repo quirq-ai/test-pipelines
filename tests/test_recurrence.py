@@ -90,3 +90,63 @@ def test_tracked_triggers_do_not_count(tmp_path):
         '[[trigger]]\nevent = "post-submit-red"\npostmortem = "track"\nrecords = ["red-run"]\n')
     from qqresults import recurrence
     assert recurrence.rule_from_infra_config(root).kinds == ("canary-held",)
+
+
+def test_a_closed_item_stays_closed_while_nothing_recurs_after_it(tmp_path):
+    store = FileStore(tmp_path)
+    record(tmp_path, "sha256:a", "2026-12-20T09:00:00Z")
+    record(tmp_path, "sha256:b", "2026-12-21T09:00:00Z")
+    gh = FakeGitHub()
+    found = recurrence.find(store.failures(), NOW)
+    recurrence.file_items(found, "o/x", "tok", recurrence.Rule(), gh)
+    gh.issues[0].update(state="closed", closed_at="2026-12-22T00:00:00Z")
+    done = recurrence.file_items(found, "o/x", "tok", recurrence.Rule(), gh)
+    assert done[0].startswith("unchanged") and gh.issues[0]["state"] == "closed"
+
+
+def test_a_pull_request_with_the_marker_is_not_the_item(tmp_path):
+    store = FileStore(tmp_path)
+    record(tmp_path, "sha256:a", "2026-12-20T09:00:00Z")
+    record(tmp_path, "sha256:b", "2026-12-21T09:00:00Z")
+    found = recurrence.find(store.failures(), NOW)
+    gh = FakeGitHub()
+    gh.issues.append({"number": 1, "labels": [recurrence.LABEL], "state": "open", "pull_request": {},
+                      "body": recurrence.marker(found[0].cls), "html_url": "https://github.com/o/x/pull/1"})
+    gh.issues += [{"number": n, "labels": [recurrence.LABEL], "state": "closed", "body": "other",
+                   "html_url": f"https://github.com/o/x/issues/{n}"} for n in range(2, 151)]
+    done = recurrence.file_items(found, "o/x", "tok", recurrence.Rule(), gh)
+    assert done[0].startswith("opened") and len([c for c in gh.calls if c[0] == "GET"]) == 2
+
+
+def test_security_records_never_reach_a_close_the_class_issue(tmp_path):
+    for subject, opened in (("sha256:a", "2026-12-20T09:00:00Z"), ("sha256:b", "2026-12-21T09:00:00Z")):
+        f = failures.new("fuzz", "quirq-ai/xo-space", subject, security=True)
+        failures.open_record(dataclasses.replace(f, opened_at=opened), tmp_path / "failures")
+    assert recurrence.find(FileStore(tmp_path).failures(), NOW) == []
+
+
+def test_infra_config_code_is_never_run(tmp_path):
+    root = tmp_path / "ic"
+    (root / "tools").mkdir(parents=True)
+    (root / "config").mkdir()
+    marker_file = tmp_path / "ran"
+    (root / "tools" / "qqcfg.py").write_text(f"open({str(marker_file)!r}, 'w').write('ran')\n")
+    (root / "config" / "postmortem.toml").write_text(
+        '[recurrence]\nsame_class_count = 2\nwindow_days = 14\nclosed_by = ["test"]\n'
+        '[labels]\nstage = ["probe"]\nsignal = ["health"]\nchannel = ["canary"]\n')
+    (root / "config" / "flakes.toml").write_text('[verdict]\nretry_failed = 2\ncompare_with_base = true\n')
+    from qqresults import policy
+    recurrence.rule_from_infra_config(root)
+    failures.labels_from_infra_config(root)
+    policy.from_infra_config(root)
+    assert not marker_file.exists()
+
+
+def test_a_bad_config_leaves_the_built_in_rule_for_the_scorecard_job(tmp_path, capsys):
+    root = tmp_path / "ic"
+    (root / "config").mkdir(parents=True)
+    (root / "config" / "postmortem.toml").write_text("[recurrence\n")
+    (tmp_path / "store").mkdir()
+    assert cli.main(["recurrence", "--store", str(tmp_path / "store"), "--infra-config", str(root)]) == 0
+    assert "using the built-in values" in capsys.readouterr().err
+    assert cli.main(["scorecard", "--store", str(tmp_path / "store"), "--infra-config", str(root)]) == 0

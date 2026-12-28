@@ -559,19 +559,13 @@ def use_labels(labels: dict[str, frozenset[str]] | None) -> None:
 
 
 def labels_from_infra_config(root: Path) -> dict[str, frozenset[str]] | None:
-    """postmortem.toml [labels] of an infra-config checkout, read with its own loader (qqcfg),
-    or None when that file has no [labels] yet."""
-    import importlib.util
-    path = Path(root) / "tools" / "qqcfg.py"
-    spec = importlib.util.spec_from_file_location("qqcfg", path)
-    if spec is None or not path.is_file():
-        raise FailureError(f"{path}: not an infra-config checkout (no tools/qqcfg.py)")
-    qqcfg = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(qqcfg)
+    """postmortem.toml [labels] of an infra-config checkout, read as data (infra.py), or None
+    when that file has no [labels] yet."""
+    from qqresults import infra
     try:
-        pm = qqcfg.load(Path(root))["postmortem"]
-    except (KeyError, getattr(qqcfg, "ConfigError", ValueError)) as e:
-        raise FailureError(f"{root}: {e}") from None
+        pm = infra.read(Path(root), "postmortem")
+    except infra.InfraConfigError as e:
+        raise FailureError(str(e)) from None
     if "labels" not in pm:
         return None
     return check_labels(pm["labels"], "infra-config postmortem.toml [labels]")

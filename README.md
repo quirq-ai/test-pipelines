@@ -378,8 +378,13 @@ It still runs and is still stored, so its flake rate keeps being measured. Every
 run once its expiry date has passed, whether or not the test failed, until the test is fixed and
 the entry removed, or the quarantine is renewed with a new date (a reviewed change). An entry
 without an issue, with a bad date or held longer than `max_days`, a test listed twice, or a list
-that does not read fails the run too; no file is no quarantine. Since a change can add itself an
-entry, the repo's CODEOWNERS should own the file (flakes.toml `approval = "owner"`).
+that does not read fails the run too; no file is no quarantine. On a change (a pull request or
+merge-queue run, or with `--base`), only entries its base commit already has apply, with the
+base's issue and expiry: a change cannot quarantine the test it breaks, and an entry it adds or
+renews applies once it lands. Its own list's problems still fail it. A post-submit run on main
+uses the list as landed. The issue link is checked by shape only (not that it exists or is
+open), so the repo's CODEOWNERS should own the file (flakes.toml `approval = "owner"`); xo-space,
+innernet and website have no CODEOWNERS file yet.
 
 ```sh
 qqresults quarantine add --test 'tests.test_x::test_y' --issue <issue URL> --days 7   # an agent's quarantine
@@ -393,10 +398,11 @@ quarantined with `quarantine add`, stops blocking, and fails CI once the date pa
 
 The `scorecard` workflow writes each repo's flake history into the store, at
 `derived/flakes/<owner>/<repo>.json` (`qqresults flakes write`; schema `qq-flake-history/1`). It
-reads only the repo's gate and post-submit runs in the last `window_days` (infra-config
-flakes.toml `[exoneration]`, 14): code that passed review, never a pull request's presubmit. Per
-test, a run is one job on one commit with all its attempts, and it is flaky when the test passed
-on a retry (FLAKY) or failed in one attempt and passed in another. A test is **known flaky** with
+reads only the repo's post-submit runs on main in the last `window_days` (infra-config
+flakes.toml `[exoneration]`, 14): code that landed, never a pull request's presubmit nor a
+merge-queue run whose change may never land. Per test, a run is one job on one commit with all its
+attempts, and it is flaky when the test passed on a retry (FLAKY) or failed in one attempt and
+passed in another (EXONERATED counts as a failure). A test is **known flaky** with
 at least `min_runs` (10) runs, `min_flaky_runs` (3) of them flaky and a flake rate of at least
 `min_flake_rate_pct` (5%). `qqresults flakes show --store DIR --repo OWNER/NAME` prints the flake
 rate per test.
@@ -404,20 +410,36 @@ rate per test.
 A builder passes that file to the sink as `history` (fetch it from
 `https://raw.githubusercontent.com/quirq-ai/test-pipelines/refs/heads/results/derived/flakes/<owner>/<repo>.json`):
 
-- A test still failing after the retries and the base comparison that the history calls known
-  flaky is `KNOWN_FLAKY`: it does not fail the change, and the verdict counts it (flakes.toml
-  `exonerate_known_flakes`). That trades a real break in a known-flaky test for unblocked
-  changes; quarantine (above) is the deliberate, dated version of the same.
-- With `rerun`, a test that passed but that the history has never seen run on main is **new**,
-  and runs `new_test_runs` (5) more times before the change may land; one failure there makes it
-  `UNEXPECTED` ("new test is flaky"). Over `max_new_tests` (50) new tests only the first are
-  rerun, and the verdict says so. The extra runs are stored with role `newtest`.
+- A test the history calls known flaky that flaked with the change (failed, then passed on a
+  retry) is `KNOWN_FLAKY`: counted apart from other flakes, and it passes as FLAKY does
+  (flakes.toml `exonerate_known_flakes`). One that failed every run with the change still fails
+  it, with a note: a change that breaks a flaky test is still a break, and without retries
+  nothing is exonerated. A whole step reported as one test (`qq::<step>`, as an adapter without
+  per-test results reports it) is never known flaky. Quarantine (above) is the deliberate, dated
+  way to stop a test blocking.
+- With `rerun`, a test the history has never seen in a post-submit run is **new**, whatever its
+  result here. One that failed any run so far, its retries included (so a FLAKY one too), is
+  `UNEXPECTED` at once; one that passed runs `new_test_runs` (5) more times before the change may
+  land, and one failure or missing result there makes it `UNEXPECTED` ("new test is flaky").
+  Over `max_new_tests` (50) new passing tests only the first are rerun, and the verdict says so.
+  A test whose id changes every run (a timestamp in a parameter) is always new. The extra runs
+  are stored with role `newtest`.
 - A missing, unreadable, foreign or stale (over 48 hours old) history exonerates nothing, and
   the verdict says so; a missing one also finds no new tests.
 
 The rerun command often reruns the whole suite, so a new test can run during the retries of
 another; those runs do not count towards its check. CI proves both done-whens in
 `tools/planted_demo.sh`.
+
+### Reading infra-config
+
+Every `--infra-config` reads infra-config's `config/flakes.toml` and `config/postmortem.toml` as
+data (Python's `tomllib`); nothing here imports or runs infra-config's code, since these
+commands run in jobs that hold a write token. infra-config's own CI checks the files against
+their schemas. In the `scorecard` workflow (collect, flake histories, the card, recurrence) a
+file that does not read leaves the built-in values with a warning, and the card is written to a
+temporary file and moved into place, so a config problem never stops collecting or blanks the
+card. The sink and `quarantine` stay strict: a config that does not read fails them.
 
 ## Failure records (V0-TST-04)
 
@@ -598,7 +620,8 @@ signal that lands and runs). A later occurrence updates the issue, and reopens i
 closed before that record opened. Only the record kinds a postmortem trigger covers count (the
 `records` lists of the triggers whose postmortem is not just `track`, so not post-submit-red's
 red runs, two of which share a class whatever test failed; until infra-config has them, held
-canaries, rollbacks, auto-reverts and fuzz findings), never the planted demo record. The issue carries
+canaries, rollbacks, auto-reverts and fuzz findings), never the planted demo record or a security
+record (never mirrored to a public issue). The issue carries
 record ids, kinds, repos and the class, all public already. The job has `issues: write` and
 `contents: read` only.
 

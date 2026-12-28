@@ -1,4 +1,4 @@
-"""Verdict policy, from infra-config's `flakes.toml` [verdict] (read with qqcfg.load).
+"""Verdict policy, from infra-config's `flakes.toml` [verdict] (read as data, infra.py).
 
     retry_failed           how many times failed tests are rerun with the change (0 to 3)
     max_failures_to_retry  more failures than this: the change is broken, so nothing is retried
@@ -9,7 +9,6 @@ and [quarantine] (V1-TST-01): max_days, needs_issue and the file a repo lists th
 """
 from __future__ import annotations
 
-import importlib.util
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -56,18 +55,15 @@ class Policy:
 
 
 def from_infra_config(root: Path) -> Policy:
-    """Read the policy from an infra-config checkout through its own loader, qqcfg.load."""
-    path = Path(root) / "tools" / "qqcfg.py"
-    spec = importlib.util.spec_from_file_location("qqcfg", path)
-    if spec is None or not path.is_file():
-        raise PolicyError(f"{path}: not an infra-config checkout (no tools/qqcfg.py)")
-    qqcfg = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(qqcfg)
+    """Read the policy from an infra-config checkout's config/flakes.toml, as data (infra.py)."""
+    from qqresults import infra
     try:
-        flakes = qqcfg.load(Path(root))["flakes"]
+        flakes = infra.read(Path(root), "flakes")
         v = flakes["verdict"]
-    except getattr(qqcfg, "ConfigError", ValueError) as e:
-        raise PolicyError(f"{root}: {e}") from None
+    except infra.InfraConfigError as e:
+        raise PolicyError(str(e)) from None
+    except KeyError:
+        raise PolicyError(f"{root}: config/flakes.toml has no [verdict]") from None
     q = flakes.get("quarantine", {})
     d = flakes.get("detection", {})
     ex = flakes.get("exoneration")

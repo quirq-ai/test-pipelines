@@ -92,3 +92,14 @@ def test_a_bad_list_fails_the_command(tmp_path, capsys):
     root = infra(tmp_path, '[labels]\nstage = ["probe"]\n')
     assert main(["failure", "list", "--dir", str(tmp_path), "--infra-config", str(root)]) == 1
     assert "missing" in capsys.readouterr().err
+
+
+def test_collect_keeps_the_built_in_list_when_the_config_does_not_read(tmp_path, capsys, monkeypatch):
+    from qqresults import cli
+    root = infra(tmp_path, "[labels\n")
+    called = {}
+    monkeypatch.setattr(cli, "cmd_collect", lambda args: called.setdefault("ran", True) and 0)
+    assert main(["collect", "--store", str(tmp_path / "s"), "--repo", "o/x",
+                 "--infra-config", str(root)]) == 0
+    assert called and "using the built-in values" in capsys.readouterr().err
+    assert failures.PUBLIC_LABELS == failures.DEFAULT_LABELS

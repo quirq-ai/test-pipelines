@@ -124,3 +124,43 @@ def test_the_sink_applies_the_repos_list(tmp_path):
     assert not b.verdict.passed and "expired" in b.verdict.reason
     with pytest.raises(sink.SinkError, match="relative"):
         sink.sink(run, ["r.xml"], tmp_path, tmp_path / "out3", quarantine_file="../q.toml", today=TODAY)
+
+
+def _git(d, *a):
+    import subprocess
+    return subprocess.run(["git", "-C", str(d), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+def test_a_change_cannot_quarantine_the_test_it_breaks(tmp_path):
+    # Audit S4: the list comes from the change's own checkout, so only entries its base has apply.
+    (tmp_path / "r.xml").write_text(JUNIT)
+    (tmp_path / "infra").mkdir()
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "r.xml")
+    _git(tmp_path, "commit", "-q", "-m", "base")
+    base = _git(tmp_path, "rev-parse", "HEAD")
+    (tmp_path / "infra" / "quarantine.toml").write_text(entry())
+    run = Run.from_dict({"id": "local/demo/1", "repo": "o/demo", "commit": "a" * 40, "kind": "gate",
+                         "finished_at": "2026-12-28T10:00:00Z"})
+    _, b = sink.sink(run, ["r.xml"], tmp_path, tmp_path / "out", quarantine_file="infra/quarantine.toml",
+                     today=TODAY, base_commit=base)
+    assert not b.verdict.passed and b.verdict.counts.get("UNEXPECTED") == 1
+    # Once the entry is on the base, it applies.
+    _git(tmp_path, "add", "infra/quarantine.toml")
+    _git(tmp_path, "commit", "-q", "-m", "quarantine t::a")
+    landed = _git(tmp_path, "rev-parse", "HEAD")
+    _, b = sink.sink(run, ["r.xml"], tmp_path, tmp_path / "out2", quarantine_file="infra/quarantine.toml",
+                     today=TODAY, base_commit=landed)
+    assert b.verdict.passed and b.verdict.counts == {"EXPECTED": 1, "QUARANTINED": 1}
+    with pytest.raises(sink.SinkError, match="not in the checkout"):
+        sink.sink(run, ["r.xml"], tmp_path, tmp_path / "out3", quarantine_file="infra/quarantine.toml",
+                  today=TODAY, base_commit="f" * 40)
+
+
+def test_a_passing_verdict_does_not_keep_a_stale_unexpected_count():
+    v = Verdict(run_id="r", passed=False, counts={"EXPECTED": 3, "UNEXPECTED": 1},
+                tests=[CaseVerdict("t::a", "UNEXPECTED", "still fails")],
+                reason="1 unexpected test(s); a note")
+    out = quarantine.apply(v, quarantine.parse(entry(), TODAY), TODAY)
+    assert out.passed and out.reason == "a note"

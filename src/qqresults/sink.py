@@ -75,9 +75,34 @@ def sink(run: Run, patterns: list[str], root: Path, out: Path, rerun_cmd: str = 
         today = today or dt.datetime.now(dt.UTC).date()
         q = quarantine.load(root / quarantine_file, today, policy.quarantine_max_days,
                             policy.quarantine_needs_issue, source=quarantine_file)
+        # A change (a pull request or merge-queue run, or an explicit --base): only entries its
+        # base already has apply. A post-submit run on main tests landed code: its list stands.
+        qbase = base_commit or (run.change.base_sha if run.change else "")
+        if qbase:
+            q = quarantine.only_landed(q, _base_quarantine(root, qbase, quarantine_file, today,
+                                                           policy))
         v = quarantine.apply(v, q, today)
     b = bundle.Bundle(run, results, v)
     return bundle.write(b, out), b
+
+
+def _base_quarantine(root: Path, base: str, rel: str, today: dt.date, policy: Policy):
+    """The quarantine list as the base commit has it (none when it has no such file). A base that
+    cannot be read fails the sink: without it, no entry could be trusted."""
+    import subprocess
+    def have() -> bool:
+        return subprocess.run(["git", "-C", str(root), "cat-file", "-e", f"{base}^{{commit}}"],
+                              capture_output=True, text=True).returncode == 0
+    if not have():
+        subprocess.run(["git", "-C", str(root), "fetch", "--quiet", "--depth", "1", "origin", base],
+                       capture_output=True, text=True)
+    if not have():
+        raise SinkError(f"base commit {base[:12]} is not in the checkout: cannot read its quarantine list")
+    p = subprocess.run(["git", "-C", str(root), "show", f"{base}:{rel}"], capture_output=True, text=True)
+    if p.returncode != 0:
+        return quarantine.Quarantine()
+    return quarantine.parse(p.stdout, today, policy.quarantine_max_days, policy.quarantine_needs_issue,
+                            source=f"{rel} at base")
 
 
 def _with_note(v, note: str):
@@ -88,25 +113,31 @@ def _with_note(v, note: str):
 
 def _check_new_tests(run: Run, results: list[Result], v, history: flakes.History, cmd: str,
                      root: Path, policy: Policy, keep_raw: bool):
-    """V1-TST-03: run each new test new_test_runs more times; one failure refuses it."""
+    """V1-TST-03: a new test that did not pass every run so far (FLAKY included) is refused; each
+    one that did is run new_test_runs more times, and one failure or missing result refuses it."""
     new = flakes.new_tests(results, history)
     if not new:
         return v, [], ""
+    status = {c.test_id: c.status for c in v.tests}
+    failed_here = {t: status[t] for t in new if t in status}
+    passing = [t for t in new if t not in failed_here]
     note = ""
-    if len(new) > policy.max_new_tests:
-        note = (f"{len(new)} new tests, over max_new_tests ({policy.max_new_tests}): only the first "
-                f"{policy.max_new_tests} were rerun")
-        new = new[:policy.max_new_tests]
-    extra, failed = [], {t: (0, policy.new_test_runs) for t in new}
-    for k in range(1, policy.new_test_runs + 1):
+    if len(passing) > policy.max_new_tests:
+        note = (f"{len(passing)} new tests, over max_new_tests ({policy.max_new_tests}): only the "
+                f"first {policy.max_new_tests} were rerun")
+        passing = passing[:policy.max_new_tests]
+    extra, failed = [], {t: (0, 0, policy.new_test_runs) for t in passing}
+    for k in range(1, policy.new_test_runs + 1) if passing else ():
         child = retry.child_run(run, "newtest", k)
-        rs = retry.run_tests(cmd, root, new, child, side="change", keep_raw=keep_raw)
+        rs = retry.run_tests(cmd, root, passing, child, side="change", keep_raw=keep_raw)
         child = Run.from_dict({**child.to_dict(), "results_found": bool(rs)})
         extra.append(bundle.Bundle(child, rs, verdict.compute(child, rs)))
-        for t in new:
+        ran = {r.test_id for r in rs}
+        for t in passing:
             if not retry._passed(t, rs):      # a failure, or no result at all: never a pass
-                failed[t] = (failed[t][0] + 1, policy.new_test_runs)
-    v = flakes.refuse_flaky_new(v, failed, note)
+                f, missing, n = failed[t]
+                failed[t] = (f, missing + 1, n) if t not in ran else (f + 1, missing, n)
+    v = flakes.refuse_flaky_new(v, failed, note, failed_here)
     from qqresults.model import Verdict
     v = Verdict(run_id=v.run_id, passed=v.passed, counts=v.counts, tests=v.tests, reason=v.reason,
                 inputs=list(v.inputs) + [b.run.id for b in extra])

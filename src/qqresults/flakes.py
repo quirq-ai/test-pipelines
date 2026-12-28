@@ -7,19 +7,23 @@ recomputed on every collect, so the write-once check allows it to change):
      "window_days": 14, "thresholds": {...}, "known_tests": ["tests.t::a", ...],
      "known_flaky": [{"test": "tests.t::b", "runs": 20, "flaky": 4, "rate_pct": 20.0}]}
 
-It reads only the repo's gate and post-submit runs (code that passed review, never a pull
-request's presubmit), first runs only (`role` ""), within window_days. Per test, a run is one job
-on one commit, all its attempts together; it is flaky when the test was FLAKY in the run (passed on
-a retry), or failed in one attempt and passed in another. A test is known flaky when it has at
-least min_runs runs, min_flaky_runs of them flaky, and a flake rate of at least
+It reads only the repo's post-submit runs (code that landed on main; never a pull request's
+presubmit, nor a merge-queue run whose change may never land), first runs only (`role` ""),
+within window_days. Per test, a run is one job on one commit, all its attempts together; it is
+flaky when the test was FLAKY in the run (passed on a retry), or failed in one attempt and passed
+in another. A failure includes EXONERATED (it failed with that code too). A test is known flaky
+when it has at least min_runs runs, min_flaky_runs of them flaky, and a flake rate of at least
 min_flake_rate_pct (infra-config flakes.toml [exoneration]).
 
-The sink reads the file (`history`): a known-flaky test that still fails after the retries and
-the base comparison is KNOWN_FLAKY, which does not fail the change and is counted (when flakes.toml
-[verdict] exonerate_known_flakes). A history older than MAX_AGE_HOURS exonerates nothing. A test
-that passed but is not in known_tests is new: with a rerun command it is run new_test_runs more
-times, and one failure there makes it UNEXPECTED (V1-TST-03). Without a history nothing is new and
-nothing is known flaky, and the verdict says so.
+The sink reads the file (`history`). A known-flaky test that was FLAKY with the change (it passed
+on a retry) is KNOWN_FLAKY: counted apart, and it passes as FLAKY does (when flakes.toml
+[verdict] exonerate_known_flakes). A known-flaky test that failed every run with the change stays
+UNEXPECTED, whatever its history: a change that breaks a flaky test is still a break. A step
+reported as one test (`qq::<step>`) is never known flaky. A history older than MAX_AGE_HOURS
+knows no flakes. A test in this run that is not in known_tests is new (V1-TST-03): one that failed
+any run, retries included, is UNEXPECTED; one that passed is, with a rerun command, run
+new_test_runs more times, and one failure or missing result there makes it UNEXPECTED. Without a
+history nothing is new and nothing is known flaky, and the verdict says so.
 """
 from __future__ import annotations
 
@@ -34,7 +38,8 @@ from qqresults.model import CaseVerdict, RunKind, Verdict, VerdictStatus
 
 SCHEMA = "qq-flake-history/1"
 MAX_AGE_HOURS = 48       # the scorecard job runs every 6 hours
-COUNTED_KINDS = (RunKind.GATE.value, RunKind.POSTSUBMIT.value)
+COUNTED_KINDS = (RunKind.POSTSUBMIT.value,)
+STEP_PREFIX = "qq::"    # a whole step reported as one test (an adapter without per-test results)
 
 
 class FlakesError(Error):
@@ -70,7 +75,7 @@ def _job_key(run) -> str:
 
 
 def per_test(store, repo: str, since: str, until: str) -> dict[str, TestStats]:
-    """Each test's runs, flaky runs and failed runs in the repo's gate and post-submit runs."""
+    """Each test's runs, flaky runs and failed runs in the repo's post-submit runs."""
     from qqresults.store import RunFilter
 
     groups: dict[tuple[str, str], list] = defaultdict(list)
@@ -90,7 +95,7 @@ def per_test(store, repo: str, since: str, until: str) -> dict[str, TestStats]:
             for t in tested:
                 s = not_expected.get(t)
                 seen[t].add("flaky" if s == VerdictStatus.FLAKY.value else
-                            "pass" if s in (None, VerdictStatus.EXONERATED.value) else "fail")
+                            "pass" if s is None else "fail")
         for t, outcomes in seen.items():
             st = stats[t]
             st.runs += 1
@@ -182,39 +187,57 @@ def _recount(v: Verdict, tests: list[CaseVerdict], reasons_extra: list[str]) -> 
 
 
 def exonerate_known(v: Verdict, h: History) -> Verdict:
-    """Every still-UNEXPECTED test the history calls known flaky becomes KNOWN_FLAKY."""
-    tests, moved = [], 0
+    """Every FLAKY test the history calls known flaky becomes KNOWN_FLAKY (counted apart; it
+    passes as FLAKY does). An UNEXPECTED one stays UNEXPECTED, with a note: it failed every run
+    with the change, which a flake does not explain. A whole step (`qq::`) is never known flaky."""
+    tests, changed = [], False
     for c in v.tests:
-        f = h.known_flaky.get(c.test_id)
-        if c.status == VerdictStatus.UNEXPECTED.value and f is not None:
+        f = None if c.test_id.startswith(STEP_PREFIX) else h.known_flaky.get(c.test_id)
+        if f is not None and c.status == VerdictStatus.FLAKY.value:
             tests.append(CaseVerdict(c.test_id, VerdictStatus.KNOWN_FLAKY.value, (
-                f"known flaky: {f.get('flaky')} of {f.get('runs')} gate and post-submit runs flaky "
+                f"known flaky: {f.get('flaky')} of {f.get('runs')} post-submit runs flaky "
                 f"(history {h.generated_at})" + (f"; {c.reason}" if c.reason else ""))))
-            moved += 1
+            changed = True
+        elif f is not None and c.status == VerdictStatus.UNEXPECTED.value:
+            tests.append(CaseVerdict(c.test_id, c.status, (
+                (f"{c.reason}; " if c.reason else "") + "known flaky, but it failed every run "
+                "with the change, so it is not exonerated")))
+            changed = True
         else:
             tests.append(c)
-    if not moved:
+    if not changed:
         return v
     return _recount(v, tests, [])
 
 
 def new_tests(results, h: History) -> list[str]:
-    """The tests that passed in this run and that the history has never seen run on main."""
+    """The tests in this run that the history has never seen in a post-submit run, whatever
+    their result here."""
     if not h.known_tests:
         return []
-    passed = sorted({r.test_id for r in results if r.status == "PASS" and r.expected})
-    return [t for t in passed if t not in h.known_tests]
+    return sorted({r.test_id for r in results} - h.known_tests)
 
 
-def refuse_flaky_new(v: Verdict, failed: dict[str, tuple[int, int]], cut: str = "") -> Verdict:
-    """Each new test that failed any of its reruns (test -> (failures, reruns)) is UNEXPECTED."""
-    tests = list(v.tests) + [CaseVerdict(t, VerdictStatus.UNEXPECTED.value, (
-        f"new test is flaky: failed {k} of {n} extra runs before landing (V1-TST-03)"))
-        for t, (k, n) in sorted(failed.items()) if k]
-    if not failed or not any(k for k, _ in failed.values()):
+def refuse_flaky_new(v: Verdict, failed: dict[str, tuple[int, int, int]], cut: str = "",
+                     failed_here: dict[str, str] | None = None) -> Verdict:
+    """Each new test that failed in this run (failed_here: test -> its status) or in any of its
+    reruns (failed: test -> (failures, missing results, reruns)) is UNEXPECTED."""
+    failed_here = failed_here or {}
+    refused: dict[str, str] = {}
+    for t, status in failed_here.items():
+        refused[t] = (f"new test did not pass every run ({status}): a test that has never run on "
+                      "main must pass before it lands (V1-TST-03)")
+    for t, (k, missing, n) in failed.items():
+        if t in refused or not (k or missing):
+            continue
+        parts = ([f"failed {k}"] if k else []) + ([f"had no result in {missing}"] if missing else [])
+        refused[t] = f"new test is flaky: {' and '.join(parts)} of {n} extra runs before landing (V1-TST-03)"
+    if not refused:
         return v if not cut else Verdict(run_id=v.run_id, passed=v.passed, counts=v.counts,
                                          tests=v.tests, reason="; ".join(x for x in (v.reason, cut) if x),
                                          inputs=v.inputs)
+    tests = [c for c in v.tests if c.test_id not in refused]
+    tests += [CaseVerdict(t, VerdictStatus.UNEXPECTED.value, why) for t, why in sorted(refused.items())]
     out = _recount(v, tests, [cut] if cut else [])
     return Verdict(run_id=out.run_id, passed=False, counts=out.counts, tests=out.tests,
                    reason=out.reason, inputs=out.inputs)

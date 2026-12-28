@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
+import re
 import statistics
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
@@ -382,6 +384,7 @@ NOT_MEASURED = [
 PRECISION_SCHEMA = "qq-gardener-precision/1"
 ROLLBACK_SCHEMA = "qq-rollback-time/1"
 ROLLBACK_BUDGET_S = 600
+_RFC3339_Z = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z")
 
 
 def _read_json(path: Path) -> tuple[dict | None, str]:
@@ -442,7 +445,8 @@ def rollback_time(folder: Path | None) -> Metric:
             if doc is None or doc.get("schema") != ROLLBACK_SCHEMA:
                 raise ValueError
             seconds = float(doc["seconds"])
-            if seconds < 0 or not isinstance(doc.get("finished_at"), str):
+            if (not math.isfinite(seconds) or seconds < 0
+                    or not _RFC3339_Z.fullmatch(str(doc.get("finished_at")))):
                 raise ValueError
             docs.append((doc["finished_at"], str(doc.get("trigger", "")), seconds))
         except (KeyError, TypeError, ValueError):

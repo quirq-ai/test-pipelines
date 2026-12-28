@@ -119,11 +119,13 @@ jobs:
         run: |
           # A collect step that failed before logging its later repos must not read as complete.
           [ "$COLLECT" = success ] || echo '{"repo": "(collect step)", "finished": false}' >> "$REPORT"
+          # Written beside and moved into place, so a failing run never leaves an empty card.
           qqresults scorecard --store .qq/store --days 7 --collect-report "$REPORT" \
             --compat-skip .github/compat-skip.toml $ORG \
-            --repo quirq-ai/xo-space --repo quirq-ai/innernet > .qq/store/scorecard.md
+            --repo quirq-ai/xo-space --repo quirq-ai/innernet > "$RUNNER_TEMP/scorecard.md"
           qqresults scorecard --store .qq/store --days 7 --collect-report "$REPORT" --json \
-            --compat-skip .github/compat-skip.toml $ORG > .qq/store/scorecard.json
+            --compat-skip .github/compat-skip.toml $ORG > "$RUNNER_TEMP/scorecard.json"
+          mv "$RUNNER_TEMP/scorecard.md" "$RUNNER_TEMP/scorecard.json" .qq/store/
           cat .qq/store/scorecard.md >> "$GITHUB_STEP_SUMMARY"
       - name: save the store
         if: always()      # keep what was collected even if a later step failed

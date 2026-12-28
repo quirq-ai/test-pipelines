@@ -110,7 +110,8 @@ if qqresults quarantine check --file infra/quarantine.toml --today 2027-01-05 2>
 fi
 echo "OK: quarantine check fails on the expired entry"
 
-# V1-TST-02 done-when: a test the store's history calls known flaky stops blocking and is counted.
+# V1-TST-02 done-when: a test the store's history calls known flaky stops blocking and is counted
+# when it flakes (fails, then passes on a retry); one that fails every run still blocks.
 # The history is what the scorecard job writes (qqresults flakes write); here it is planted.
 now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 git rm -q infra/quarantine.toml; git commit -q -m "lift the quarantine"
@@ -119,17 +120,25 @@ cat > "$work/history.json" <<JSON
  "thresholds": {}, "known_tests": ["tests.test_demo::test_add", "tests.test_demo::test_planted_flake"],
  "known_flaky": [{"test": "tests.test_demo::test_planted_flake", "runs": 20, "flaky": 5, "rate_pct": 25.0}]}
 JSON
-rm -f tests/.ran
-python3 -m pytest -q -p no:cacheprovider --junitxml=results/junit.xml >/dev/null || true
-code=0
-out=$(qqresults sink --backend local --repo demo/flakes --commit "$(git rev-parse HEAD)" \
-  --junit 'results/*.xml' --root . --out "$work/out-flakes-known" --history "$work/history.json" \
-  --fail-on-verdict 2>&1) || code=$?
-printf '%s\n' "$out" | grep -E '^(verdict|  [A-Z])' || true
+ksink() {  # ksink NAME [ARGS...] -> $code and $out
+  local name=$1; shift
+  rm -f tests/.ran
+  python3 -m pytest -q -p no:cacheprovider --junitxml=results/junit.xml >/dev/null || true
+  code=0
+  out=$(qqresults sink --backend local --repo demo/flakes --commit "$(git rev-parse HEAD)" \
+    --junit 'results/*.xml' --root . --out "$work/out-flakes-$name" --history "$work/history.json" \
+    "$@" --fail-on-verdict 2>&1) || code=$?
+  printf '%s\n' "$out" | grep -E '^(verdict|  [A-Z])' || true
+}
+ksink known --rerun "$rerun"
 if [ "$code" = 0 ] && grep -q "KNOWN_FLAKY tests.test_demo::test_planted_flake  known flaky: 5 of 20" <<< "$out" \
    && grep -q "'KNOWN_FLAKY': 1" <<< "$out"; then
-  echo "OK: a known-flaky failure did not block, and is counted"
-else echo "FAIL: a known-flaky failure blocked (exit $code)"; exit 1; fi
+  echo "OK: a known-flaky test that flaked did not block, and is counted"
+else echo "FAIL: a known-flaky test that flaked blocked (exit $code)"; exit 1; fi
+ksink known-broken    # no retry: it failed every run there was
+if [ "$code" = 1 ] && grep -q "UNEXPECTED tests.test_demo::test_planted_flake" <<< "$out"; then
+  echo "OK: a known-flaky test that failed every run still blocked"
+else echo "FAIL: a known-flaky test that failed every run did not block (exit $code)"; exit 1; fi
 
 # V1-TST-03 done-when: a planted flaky new test is refused. test_new_flake passes when the change
 # first runs it and fails on its second run; the history has never seen it, so it is new and is
