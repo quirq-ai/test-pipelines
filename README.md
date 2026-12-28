@@ -138,6 +138,25 @@ Error messages carry no URL query, so a signed storage URL never reaches the car
 collect missed are left out of that card only: a skip from an API error is retried by
 the next collect. Without `--collect-report` the card says nothing about collect, as before.
 
+### Across the org
+
+Three rows come from outside the store, each read from a public file another writer publishes,
+anonymously, and each "not measured" with the reason while that file is missing or does not
+read (never zero):
+
+- **Recurring failure classes**: the classes `qqresults recurrence` finds (below, V1-TST-04) in
+  its window; target 0.
+- **Revert precision** (V1-GAR-02): the gardener's `ledger` branch `summary/precision.json`
+  (`qq-gardener-precision/1`), confirmed reverts over judged ones (confirmed + wrong) for all
+  failure types (closed and expired reverts are listed beside it, never counted); not measured
+  until one revert is judged. `scorecard --precision FILE`.
+- **Rollback time** (V0-REL-02): release's `release-state` branch `rollbacks/*.json`
+  (`qq-rollback-time/1`), the newest drill's seconds against the 10-minute budget, with the
+  median of every rollback (drill, manual or soak) beside it; not measured until a drill runs.
+  `scorecard --rollbacks DIR`.
+
+The workflow reads both files with a shallow, sparse, blob-filtered clone of that one path.
+
 ### What collect trusts
 
 Any workflow run in a collected repo can upload an artifact, so `collect` takes who produced one

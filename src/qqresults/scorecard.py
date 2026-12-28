@@ -62,6 +62,7 @@ class Scorecard:
     skipped: int = 0           # stored records that did not read and were left out
     collect: dict | None = None   # collect_status() of the collect before it, when given
     compat: dict | None = None    # compat.table(): the compatibility check's latest verdicts
+    org: list[Metric] = field(default_factory=list)   # org_metrics(): read from other writers
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -369,16 +370,115 @@ NOT_MEASURED = [
     ("Reproducibility", "100% of deterministic targets", "V1-TCH-01 reproducibility check"),
     ("Pinned and mirrored deps", "100%", "V0-SYN-03 pin check and V1-SYN-01 mirroring policy"),
     ("Release cadence", "canary daily", "V0-REL-03 daily canary"),
-    ("Rollback time", "under 10 min", "V0-REL-02 channel rollback and its drill"),
     ("Unattended canary days", "14 in a row by P5", "V0-REL-03 daily canary"),
     ("Canary hold or rollback time", "under 15 min", "V0-REL-03 daily canary and V1-REL-01 soak with health signals"),
     ("Postmortem action items closed", "at least 90%", "TODO(suraj): no item yet"),
-    ("Open recurring failure classes", "0", "V1-TST-04 failure classes and recurrence"),
     ("Fuzz finding turnaround", "under 24 h", "V1-REC-03 and V1-REC-04 fuzzing"),
     ("Intervention rate", "falling every month", "TODO(suraj): no item yet"),
-    ("Revert precision", "at least 90%", "V1-GAR-02 revert precision tracking"),
     ("CI cost per landed change", "measured against the V0-ORG-04 ceiling", "V0-ORG-04 compute ceiling and billing data"),
 ]
+
+
+PRECISION_SCHEMA = "qq-gardener-precision/1"
+ROLLBACK_SCHEMA = "qq-rollback-time/1"
+ROLLBACK_BUDGET_S = 600
+
+
+def _read_json(path: Path) -> tuple[dict | None, str]:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None, ""
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        return None, f"{path.name} does not read ({type(e).__name__})"
+    return (doc, "") if isinstance(doc, dict) else (None, f"{path.name} is not an object")
+
+
+def revert_precision(path: Path | None) -> Metric:
+    """V1-GAR-02, from the gardener's ledger branch summary/precision.json: confirmed reverts over
+    judged ones (confirmed + wrong), over all failure types. Not measured while the file is
+    missing, unreadable, of another schema, or no revert has been judged yet."""
+    m = Metric("Revert precision", "at least 90%", unit="%",
+               waiting_on="V1-GAR-02 revert precision (gardener ledger summary/precision.json)")
+    if path is None:
+        m.detail = "not read"
+        return m
+    doc, why = _read_json(path)
+    if doc is None:
+        m.detail = why or "no summary/precision.json on the gardener's ledger branch yet"
+        return m
+    if doc.get("schema") != PRECISION_SCHEMA:
+        m.detail = f"schema is not {PRECISION_SCHEMA}: the scorecard needs updating"
+        return m
+    c = (doc.get("by_kind") or {}).get("all") if isinstance(doc.get("by_kind"), dict) else None
+    try:   # closed (never landed) and expired (no verdict in 14 days) are counted apart
+        confirmed, wrong, pending = (int(c[k]) for k in ("confirmed", "wrong", "pending"))
+        closed, expired = (int(c.get(k, 0)) for k in ("closed", "expired"))
+    except (TypeError, KeyError, ValueError, AttributeError):
+        m.detail = "by_kind.all is malformed"
+        return m
+    judged = confirmed + wrong
+    m.detail = (f"{confirmed} confirmed, {wrong} wrong, {pending} pending"
+                + "".join(f", {n} {k}" for k, n in (("closed", closed), ("expired", expired)) if n))
+    if judged:
+        m.value = round(100 * confirmed / judged, 1)
+        m.waiting_on = ""
+    return m
+
+
+def rollback_time(folder: Path | None) -> Metric:
+    """V0-REL-02, from release's release-state rollbacks/*.json (qq-rollback-time/1): the newest
+    drill's seconds against the 10-minute budget, with the median of every rollback beside it.
+    Not measured until a drill has run."""
+    m = Metric("Rollback time", f"under {ROLLBACK_BUDGET_S // 60} min (drill)", unit="s",
+               waiting_on="V0-REL-02 channel rollback drill (release rollbacks/ records)")
+    if folder is None:
+        m.detail = "not read"
+        return m
+    docs, bad = [], 0
+    for p in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+        doc, _ = _read_json(p)
+        try:
+            if doc is None or doc.get("schema") != ROLLBACK_SCHEMA:
+                raise ValueError
+            seconds = float(doc["seconds"])
+            if seconds < 0 or not isinstance(doc.get("finished_at"), str):
+                raise ValueError
+            docs.append((doc["finished_at"], str(doc.get("trigger", "")), seconds))
+        except (KeyError, TypeError, ValueError):
+            bad += 1
+    notes = [f"{bad} record(s) did not read"] if bad else []
+    if not docs:
+        m.detail = "; ".join(notes + ["no rollback recorded yet"])
+        return m
+    docs.sort()
+    notes.append(f"median {statistics.median(s for _, _, s in docs):g} s over {len(docs)} rollback(s)")
+    drills = [d for d in docs if d[1] == "drill"]
+    if drills:
+        m.value = drills[-1][2]
+        m.waiting_on = ""
+        notes.insert(0, f"newest drill {drills[-1][0]}")
+    else:
+        notes.append("no drill yet")
+    m.detail = "; ".join(notes)
+    return m
+
+
+def recurring_classes(states, now: dt.datetime, rule=None) -> Metric:
+    """V1-TST-04: failure classes seen same_class_count times in the recurrence window. Each has
+    a qq-close-the-class issue in test-pipelines while it recurs."""
+    from qqresults import recurrence
+    rule = rule or recurrence.Rule()
+    found = recurrence.find(states, now, rule)
+    return Metric("Recurring failure classes", "0", value=len(found),
+                  detail=(f"{rule.same_class_count}+ records in {rule.window_days} days; "
+                          + (", ".join(rc.cls for rc in found) or "none")))
+
+
+def org_metrics(store: FileStore, now: dt.datetime, precision: Path | None,
+                rollbacks: Path | None, rule=None) -> list[Metric]:
+    return [recurring_classes(store.failures(), now, rule), revert_precision(precision),
+            rollback_time(rollbacks)]
 
 
 def compute(store: FileStore, since: dt.datetime, until: dt.datetime,
@@ -526,6 +626,14 @@ def to_markdown(card: Scorecard) -> str:
     for repo, metrics in card.repos.items():
         lines += [f"## {repo}", "", "| Metric | Value | Target | Detail |", "|---|---|---|---|"]
         for m in metrics:
+            value = f"{m.value:g} {m.unit}".strip() if m.measured else "not measured"
+            detail = m.detail if m.measured else "; ".join(
+                filter(None, [m.detail, m.waiting_on and f"waiting on {m.waiting_on}"]))
+            lines.append(f"| {m.name} | {value} | {m.target} | {detail} |")
+        lines.append("")
+    if card.org:
+        lines += ["## Across the org", "", "| Metric | Value | Target | Detail |", "|---|---|---|---|"]
+        for m in card.org:
             value = f"{m.value:g} {m.unit}".strip() if m.measured else "not measured"
             detail = m.detail if m.measured else "; ".join(
                 filter(None, [m.detail, m.waiting_on and f"waiting on {m.waiting_on}"]))

@@ -343,5 +343,5 @@ def test_every_not_measured_row_names_a_plan_item_or_says_there_is_none():
                 or waiting_on == "TODO(suraj): no item yet"), name
     rows = {name: w for name, _, w in scorecard.NOT_MEASURED}
     assert rows["Pinned and mirrored deps"].startswith("V0-SYN-03")
-    assert rows["Rollback time"].startswith("V0-REL-02")
+    assert "Rollback time" not in rows   # measured from release rollbacks/ (org_metrics)
     assert rows["Reproducibility"].startswith("V1-TCH-01")

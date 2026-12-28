@@ -93,19 +93,36 @@ jobs:
         run: |
           qqresults flakes write --store .qq/store --infra-config .qq/infra-config \
             --repo quirq-ai/xo-space --repo quirq-ai/innernet --repo quirq-ai/test-pipelines
+      # Other writers' public files, read anonymously (no token): the gardener's revert precision
+      # (ledger summary/precision.json) and release's rollback times (release-state rollbacks/).
+      # A branch or file that is not there yet leaves its row "not measured".
+      - name: read revert precision and rollback times
+        if: always()
+        run: |
+          mkdir -p .qq/org
+          fetch() {   # fetch REPO BRANCH PATH: one path of a branch, shallow and blob-filtered
+            git clone --quiet --depth 1 --filter=blob:none --sparse --single-branch \
+              --branch "$2" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/$1" ".qq/org/$1" &&
+              git -C ".qq/org/$1" sparse-checkout set --no-cone "/$3"
+          } 2>&1
+          fetch gardener ledger summary/precision.json || echo "gardener ledger: not read"
+          fetch release release-state 'rollbacks/*' || echo "release-state rollbacks: not read"
       - name: compute the scorecard
         if: always()
         env:
           REPORT: ${{ runner.temp }}/collect-report.jsonl
           COLLECT: ${{ steps.collect.outcome }}
+          ORG: >-
+            --precision .qq/org/gardener/summary/precision.json --rollbacks .qq/org/release/rollbacks
+            --infra-config .qq/infra-config
         run: |
           # A collect step that failed before logging its later repos must not read as complete.
           [ "$COLLECT" = success ] || echo '{"repo": "(collect step)", "finished": false}' >> "$REPORT"
           qqresults scorecard --store .qq/store --days 7 --collect-report "$REPORT" \
-            --compat-skip .github/compat-skip.toml \
+            --compat-skip .github/compat-skip.toml $ORG \
             --repo quirq-ai/xo-space --repo quirq-ai/innernet > .qq/store/scorecard.md
           qqresults scorecard --store .qq/store --days 7 --collect-report "$REPORT" --json \
-            --compat-skip .github/compat-skip.toml > .qq/store/scorecard.json
+            --compat-skip .github/compat-skip.toml $ORG > .qq/store/scorecard.json
           cat .qq/store/scorecard.md >> "$GITHUB_STEP_SUMMARY"
       - name: save the store
         if: always()      # keep what was collected even if a later step failed

@@ -220,6 +220,10 @@ def cmd_scorecard(args) -> int:
                                compat.read_skip(Path(args.compat_skip)) if args.compat_skip else None)
     if args.collect_report:
         card.collect = scorecard.collect_status(Path(args.collect_report))
+    rule = (recurrence.rule_from_infra_config(Path(args.infra_config)) if args.infra_config
+            else None)
+    card.org = scorecard.org_metrics(st, until, Path(args.precision) if args.precision else None,
+                                     Path(args.rollbacks) if args.rollbacks else None, rule)
     for message in st.skipped.values():
         print(f"qqresults: warning: {message}", file=sys.stderr)
     if args.json:
@@ -613,6 +617,12 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--compat-skip", metavar="FILE",
                     help="the compatibility check's skip list (.github/compat-skip.toml): the "
                          "Compatibility table names the repos it leaves out, and why")
+    sc.add_argument("--precision", metavar="FILE",
+                    help="the gardener ledger's summary/precision.json (missing: not measured)")
+    sc.add_argument("--rollbacks", metavar="DIR",
+                    help="release-state's rollbacks/ folder (missing or empty: not measured)")
+    sc.add_argument("--infra-config", metavar="PATH",
+                    help="[recurrence] and triggers from postmortem.toml")
     sc.set_defaults(func=cmd_scorecard)
 
     cp = sub.add_parser("compat", help="the compatibility check (compat.yml)")
