@@ -4,7 +4,9 @@ from __future__ import annotations
 import glob
 from pathlib import Path
 
-from qqresults import bundle, junit, retry, verdict
+import datetime as dt
+
+from qqresults import bundle, junit, quarantine, retry, verdict
 from qqresults.errors import Error
 from qqresults.model import Result, Run
 from qqresults.policy import Policy
@@ -30,10 +32,12 @@ def find_reports(patterns: list[str], root: Path) -> list[Path]:
 
 def sink(run: Run, patterns: list[str], root: Path, out: Path, rerun_cmd: str = "",
          policy: Policy = Policy(), base_commit: str = "",
-         setup: str = "", keep_raw: bool = False) -> tuple[Path, bundle.Bundle]:
+         setup: str = "", keep_raw: bool = False, quarantine_file: str = "",
+         today: dt.date | None = None) -> tuple[Path, bundle.Bundle]:
     """Write the run's bundle under out. With rerun_cmd, failed tests are first retried and
     compared with base (retry.py), and those runs are written next to it. keep_raw also keeps
-    each <testcase> element, captured output included, in every Result (junit.parse)."""
+    each <testcase> element, captured output included, in every Result (junit.parse). With
+    quarantine_file (relative to root), the repo's quarantine list applies (quarantine.py)."""
     reports = find_reports(patterns, root)
     results: list[Result] = []
     for path in reports:
@@ -49,5 +53,13 @@ def sink(run: Run, patterns: list[str], root: Path, out: Path, rerun_cmd: str = 
         v = checked.verdict
     else:
         v = verdict.compute(run, results)
+    if quarantine_file:
+        if Path(quarantine_file).is_absolute() or ".." in Path(quarantine_file).parts:
+            raise SinkError(f"quarantine file {quarantine_file!r} must be relative to the workspace, "
+                            "without '..'")
+        today = today or dt.datetime.now(dt.UTC).date()
+        q = quarantine.load(root / quarantine_file, today, policy.quarantine_max_days,
+                            policy.quarantine_needs_issue, source=quarantine_file)
+        v = quarantine.apply(v, q, today)
     b = bundle.Bundle(run, results, v)
     return bundle.write(b, out), b

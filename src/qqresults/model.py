@@ -46,6 +46,7 @@ class VerdictStatus(StrEnum):
     UNEXPECTED = "UNEXPECTED"    # every result failed: this fails the run
     FLAKY = "FLAKY"              # failed, then passed with the same inputs
     EXONERATED = "EXONERATED"    # failed with the change and also without it: not this change's fault
+    QUARANTINED = "QUARANTINED"  # failed, but listed in the repo's quarantine until a date (V1-TST-01)
 
 
 class _Record:

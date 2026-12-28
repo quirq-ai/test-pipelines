@@ -65,6 +65,14 @@ inputs:
     description: Path of an infra-config checkout whose flakes.toml sets the retry policy.
     required: false
     default: ""
+  quarantine:
+    description: >-
+      The repo's quarantine list (V1-TST-01), relative to the workspace, or "-" for flakes.toml's
+      [quarantine] file (infra/quarantine.toml). A listed test that fails is QUARANTINED and does
+      not fail the verdict; an expired or malformed entry fails it. No file, no quarantine. The
+      repo's CODEOWNERS should own the file, since a change can add itself an entry.
+    required: false
+    default: ""
   fail-on-verdict:
     description: Set to "true" to fail when the verdict fails, so the sink decides the check.
     required: false
@@ -105,6 +113,7 @@ runs:
         QQ_SETUP: ${{ inputs.setup }}
         QQ_INFRA_CONFIG: ${{ inputs.infra-config }}
         QQ_KEEP_RAW_JUNIT: ${{ inputs.keep-raw-junit }}
+        QQ_QUARANTINE: ${{ inputs.quarantine }}
       run: |
         set -euo pipefail
         python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || {
@@ -128,6 +137,7 @@ runs:
         [ -z "$QQ_SETUP" ] || args+=(--setup "$QQ_SETUP")
         [ -z "$QQ_INFRA_CONFIG" ] || args+=(--infra-config "$QQ_INFRA_CONFIG")
         [ "$QQ_KEEP_RAW_JUNIT" != "true" ] || args+=(--keep-raw-junit)
+        [ -z "$QQ_QUARANTINE" ] || args+=(--quarantine "$QQ_QUARANTINE")
         out=$(mktemp -d "$RUNNER_TEMP/qq-results.XXXXXX")
         echo "out=$out" >> "$GITHUB_OUTPUT"
         qqresults sink "${args[@]}" --root "$GITHUB_WORKSPACE" --out "$out"

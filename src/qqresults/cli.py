@@ -20,6 +20,9 @@
     qqresults scorecard --store DIR [--days N] [--json] [--collect-report FILE] [--compat-skip FILE]
         Plan §8's metrics from the store; with --collect-report, says whether collect was complete.
         The compatibility check's latest verdicts form a table of their own.
+    qqresults quarantine check|add [--file infra/quarantine.toml] [--test ID --issue URL --days N]
+        The repo's quarantine list (V1-TST-01): check fails on an expired or malformed entry;
+        add appends one, expiring in --days (at most flakes.toml max_days).
     qqresults check-store --store DIR [--against REF] [--staged] [--accept FILE]
         The store's git history (or the staged changes against REF) only adds records: anything
         but scorecard.md, scorecard.json and derived/ that is edited or deleted fails.
@@ -50,7 +53,7 @@ import re
 import sys
 from pathlib import Path
 
-from qqresults import __version__, backends, bundle, compat, failures, policy, scorecard, sink, store
+from qqresults import __version__, backends, bundle, compat, failures, policy, quarantine, scorecard, sink, store
 from qqresults.errors import Error
 from qqresults.model import FailureKind, Run, RunKind
 
@@ -85,7 +88,10 @@ def cmd_sink(args) -> int:
         pol = dataclasses.replace(pol, compare_with_base=False)
     path, b = sink.sink(run, args.junit, Path(args.root).resolve(), Path(args.out),
                         rerun_cmd=args.rerun or "", policy=pol, base_commit=args.base or "",
-                        setup=args.setup or "", keep_raw=args.keep_raw_junit)
+                        setup=args.setup or "", keep_raw=args.keep_raw_junit,
+                        quarantine_file=(pol.quarantine_file if args.quarantine == "-"
+                                         else args.quarantine or ""),
+                        today=args.today)
     v = b.verdict
     print(f"run {run.id} ({run.kind}): {len(b.results)} result(s) -> {path}")
     print(f"verdict: {'PASS' if v.passed else 'FAIL'} {v.counts} {v.reason}".rstrip())
@@ -213,6 +219,31 @@ def cmd_scorecard(args) -> int:
     else:
         print(scorecard.to_markdown(card), end="")
     return 0
+
+
+def _date(text: str) -> dt.date:
+    try:
+        return dt.date.fromisoformat(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a date like 2026-12-28: {text!r}") from None
+
+
+def cmd_quarantine(args) -> int:
+    pol = policy.from_infra_config(Path(args.infra_config)) if args.infra_config else policy.Policy()
+    today = args.today or dt.datetime.now(dt.UTC).date()
+    if args.action == "add":
+        if not (args.test and args.issue):
+            raise quarantine.QuarantineError("quarantine add needs --test and --issue")
+        e = quarantine.add(Path(args.file), args.test, args.issue, today,
+                           args.days or pol.quarantine_max_days, pol.quarantine_max_days, args.reason)
+        print(f"quarantined {e.id} until {e.expires} ({e.issue}) in {args.file}")
+        return 0
+    q = quarantine.load(Path(args.file), today, pol.quarantine_max_days, pol.quarantine_needs_issue)
+    for t, e in sorted(q.entries.items()):
+        print(f"{e.expires}  {t}  {e.issue}")
+    for p in q.problems:
+        print(f"qqresults: quarantine: {p}", file=sys.stderr)
+    return 1 if q.problems else 0
 
 
 def cmd_check_store(args) -> int:
@@ -420,9 +451,24 @@ def build_parser() -> argparse.ArgumentParser:
                    help="also keep each <testcase> element, <system-out>/<system-err> included "
                         "(up to 16,000 characters), in the bundle: it is published permanently "
                         "in the artifact and the write-once results store")
+    s.add_argument("--quarantine", metavar="FILE",
+                   help="the repo's quarantine list, relative to --root (`-`: flakes.toml's "
+                        "[quarantine] file, by default infra/quarantine.toml); no file, no quarantine")
+    s.add_argument("--today", type=_date, help=argparse.SUPPRESS)
     s.add_argument("--github-output", default=os.environ.get("GITHUB_OUTPUT"),
                    help=argparse.SUPPRESS)
     s.set_defaults(func=cmd_sink)
+
+    qa = sub.add_parser("quarantine", help="the repo's quarantine list (V1-TST-01)")
+    qa.add_argument("action", choices=["check", "add"])
+    qa.add_argument("--file", default="infra/quarantine.toml")
+    qa.add_argument("--infra-config", metavar="PATH", help="max_days and needs_issue from flakes.toml")
+    qa.add_argument("--test", help="add: the test id, as the sink stores it")
+    qa.add_argument("--issue", help="add: the GitHub issue that tracks the flake")
+    qa.add_argument("--days", type=int, help="add: days until it expires (default: max_days)")
+    qa.add_argument("--reason", default="", help="add: one line on why")
+    qa.add_argument("--today", type=_date, help=argparse.SUPPRESS)
+    qa.set_defaults(func=cmd_quarantine)
 
     sh = sub.add_parser("show", help="print a bundle's verdict")
     sh.add_argument("bundle")

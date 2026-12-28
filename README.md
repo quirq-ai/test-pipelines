@@ -336,6 +336,37 @@ a test or the code under it still block, including a Rust crate (real `cargo tes
 an `assert_eq!` with the change. No generated builder passes `rerun` yet (infra-config `generated/`), so the retry and base
 comparison run in this repo's CI, not yet in any product's gate.
 
+## Quarantine with expiry (V1-TST-01)
+
+A repo lists the tests it quarantines in `infra/quarantine.toml` (infra-config flakes.toml
+`[quarantine] file`), next to its manifest:
+
+```toml
+[[test]]
+id = "tests.test_x::test_y"                                   # as the sink stores it
+issue = "https://github.com/quirq-ai/xo-space/issues/12"      # needed (needs_issue)
+added = "2026-12-28"                                          # UTC dates
+expires = "2027-01-10"                                        # at most max_days (14) after added
+reason = "timing-dependent assertion"
+```
+
+Pass it to the sink with `quarantine: infra/quarantine.toml` (or `-` for flakes.toml's path). A
+listed test that fails is `QUARANTINED`: it does not fail the verdict, and the verdict counts it.
+It still runs and is still stored, so its flake rate keeps being measured. Every entry fails the
+run once its expiry date has passed, whether or not the test failed, until the test is fixed and
+the entry removed, or the quarantine is renewed with a new date (a reviewed change). An entry
+without an issue, with a bad date or held longer than `max_days`, a test listed twice, or a list
+that does not read fails the run too; no file is no quarantine. Since a change can add itself an
+entry, the repo's CODEOWNERS should own the file (flakes.toml `approval = "owner"`).
+
+```sh
+qqresults quarantine add --test 'tests.test_x::test_y' --issue <issue URL> --days 7   # an agent's quarantine
+qqresults quarantine check                                    # fails on an expired or malformed entry
+```
+
+CI proves the done-when in `tools/planted_demo.sh`: a planted flaky test blocks, is
+quarantined with `quarantine add`, stops blocking, and fails CI once the date passes.
+
 ## Failure records (V0-TST-04)
 
 Every held canary, canary rollback and auto-revert opens one write-once `Failure` record (plan
@@ -570,6 +601,7 @@ qqresults scorecard --store .qq/store --compat-skip .github/compat-skip.toml
 | V0-TST-02 | Results store v0 and scorecard v0 | #3 | merged |
 | V0-TST-03 | Verdict: retry, then compare with base | #4 | merged |
 | V0-TST-04 | Failure records with issue mirror | #6 | merged |
+| V1-TST-01 | Quarantine with expiry | | in review |
 
 ## Working here
 
