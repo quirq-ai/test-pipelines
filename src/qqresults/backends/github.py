@@ -228,7 +228,8 @@ def http_get(url: str, token: str) -> bytes:
 
 
 def list_result_artifacts(repo: str, token: str, get=http_get, max_pages: int = 20,
-                          prefixes: tuple[str, ...] = (ARTIFACT_PREFIX, FAILURE_PREFIX)) -> list[dict]:
+                          prefixes: tuple[str, ...] = (ARTIFACT_PREFIX, FAILURE_PREFIX),
+                          cut: list[str] | None = None) -> list[dict]:
     """The repo's unexpired artifacts whose names start with one of prefixes (by default
     qq-results-* and qq-failure-*), oldest first.
 
@@ -245,6 +246,10 @@ def list_result_artifacts(repo: str, token: str, get=http_get, max_pages: int = 
                      and not a.get("expired"))
         if len(artifacts) < 100:
             break
+    else:   # GitHub lists newest first: what is past the last page is the oldest (#36 N2)
+        if cut is not None:
+            cut.append(f"{repo}: the artifact listing stops after {max_pages} pages "
+                       f"({max_pages * 100} artifacts); older ones were not read")
     return sorted(found, key=lambda a: (str(a.get("created_at") or ""), _int(a.get("id"))))
 
 
@@ -694,7 +699,7 @@ def collect(repo: str, store, token: str, get=http_get, trust: Trust = Trust(),
                 store.mark_artifact(f"{art['name']}-{art.get('id', '')}")
 
     waiting: list[dict] = []
-    for art in list_result_artifacts(repo, token, get, prefixes=prefixes):
+    for art in list_result_artifacts(repo, token, get, prefixes=prefixes, cut=errors):
         if ((art["name"].startswith(ARTIFACT_PREFIX) and store.has(art["name"]))
                 or store.seen_artifact(f"{art['name']}-{art.get('id', '')}")):
             old += 1

@@ -122,6 +122,13 @@ def test_kind_commands_run_in_capability_order_as_generated_ci_does():
         compat.kind_commands({"targets": [{"name": "x", "kind": "nope"}]}, KINDS)
 
 
+def test_kind_commands_never_run_a_deploy_run_or_bench_command():
+    kinds = {"kind": [{"name": "k", "capabilities": ["fetch", "run", "deploy", "bench", "test"],
+                       "interim": {"fetch": "f", "run": "r", "deploy": "d", "bench": "b", "test": "t"}}]}
+    assert compat.kind_commands({"targets": [{"name": "a", "kind": "k"}]}, kinds) == [
+        ("fetch", "k", "f"), ("test", "k", "t")]
+
+
 def test_run_kind_commands_stops_at_the_first_failure(tmp_path, capsys):
     ran = []
 

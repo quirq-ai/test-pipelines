@@ -32,6 +32,18 @@ jobs:
           else
             git worktree add --orphan -b results .qq/store
           fi
+      # Write-once (README, "The results store"): no commit on the branch ever edited or deleted
+      # a record, only added one. Checked on a blob-less clone of its whole history (trees only),
+      # before anything is collected; a failure turns this writer red on the dashboard.
+      - name: the store has only ever added records
+        run: |
+          rc=0; git ls-remote --exit-code origin refs/heads/results >/dev/null || rc=$?
+          if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then echo "::error::ls-remote failed (exit $rc)"; exit 1; fi
+          if [ "$rc" = 0 ]; then
+            git clone --quiet --bare --filter=blob:none --single-branch --branch results \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$RUNNER_TEMP/results.git"
+            qqresults check-store --store "$RUNNER_TEMP/results.git"
+          fi
       # TODO(expert): read the repo list from infra-config repos.toml (through qqcfg) once it
       # lists the infra repos too.
       # Only each repo's own runs of these workflows may write (README, "What collect trusts"):
@@ -78,6 +90,10 @@ jobs:
         run: |
           git add -A
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          # Never push an edit or delete of a stored record (a new branch has nothing to compare).
+          if git rev-parse --verify --quiet refs/remotes/origin/results >/dev/null; then
+            qqresults check-store --store . --staged --against refs/remotes/origin/results
+          fi
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -q -m "results: collect at ${GITHUB_SHA::12} (run ${GITHUB_RUN_ID})"

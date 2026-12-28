@@ -67,7 +67,7 @@ jobs:
           name: compat-plan-${{ github.run_attempt }}
           path: ${{ runner.temp }}/plan/plan.json
           if-no-files-found: error
-          retention-days: 3   # compat-publish reads it once, right after the run
+          retention-days: 14  # compat-publish reads it right after the run, and again on a re-run (#36 N14)
 
   check:
     needs: plan

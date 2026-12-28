@@ -206,3 +206,58 @@ def open_store(location: str | Path, backend: str = "files") -> FileStore:
     if backend != "files":
         raise StoreError(f"unknown store backend {backend!r}; v0 has only 'files'")
     return FileStore(Path(location))
+
+
+# --- write-once check for the results branch (item 26; README, "The results store") -----------
+
+# Regenerated on every collect, so they may change; everything else in the store is a record and
+# may only be added. A file under derived/ is recomputed from the records too.
+DERIVED_FILES = frozenset({"scorecard.md", "scorecard.json"})
+DERIVED_DIRS = ("derived/",)
+
+
+def is_derived(path: str) -> bool:
+    return path in DERIVED_FILES or path.startswith(DERIVED_DIRS)
+
+
+def not_appended(name_status: str) -> list[str]:
+    """The changes in `git log/diff --name-status --no-renames` output that are not additions of
+    a record: an edit, delete or type change of anything but a derived file. Lines starting with
+    `@` name the commit the following lines belong to (`--format=@%H`)."""
+    bad, commit = [], ""
+    for line in name_status.splitlines():
+        if not line.strip():
+            continue
+        if line.startswith("@"):
+            commit = line[1:].strip()
+            continue
+        status, _, path = line.partition("\t")
+        if status == "A" or is_derived(path):
+            continue
+        where = f"{commit[:12]}: " if commit else ""
+        bad.append(f"{where}{status[:1]} {path}")
+    return bad
+
+
+def check_append_only(store_dir: Path, against: str = "", staged: bool = False) -> list[str]:
+    """What breaks write-once in the store's git checkout: in the staged changes against
+    `against` (before a push), or in every commit of the branch's history (or of `against`..HEAD).
+    The store's `results` branch is only ever added to; a record is never edited or deleted."""
+    import subprocess
+
+    if staged:
+        if not against:
+            raise StoreError("a staged check needs the ref to compare with")
+        cmd = ["diff", "--cached", "--no-renames", "--name-status", against]
+    else:
+        cmd = ["log", "--no-renames", "--name-status", "-m", "--first-parent", "--format=@%H",
+               f"{against}..HEAD" if against else "HEAD"]
+    p = subprocess.run(["git", "-C", str(store_dir), *cmd, "--"], capture_output=True, text=True)
+    if p.returncode != 0:
+        raise StoreError(f"git {cmd[0]} in {store_dir}: {p.stderr.strip()[:200] or p.returncode}")
+    if not staged:
+        shallow = subprocess.run(["git", "-C", str(store_dir), "rev-parse", "--is-shallow-repository"],
+                                 capture_output=True, text=True)
+        if shallow.stdout.strip() == "true" and not against:
+            raise StoreError(f"{store_dir} is a shallow clone: its whole history cannot be checked")
+    return not_appended(p.stdout)

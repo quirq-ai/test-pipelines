@@ -20,6 +20,9 @@
     qqresults scorecard --store DIR [--days N] [--json] [--collect-report FILE] [--compat-skip FILE]
         Plan §8's metrics from the store; with --collect-report, says whether collect was complete.
         The compatibility check's latest verdicts form a table of their own.
+    qqresults check-store --store DIR [--against REF] [--staged]
+        The store's git history (or the staged changes against REF) only adds records: anything
+        but scorecard.md, scorecard.json and derived/ that is edited or deleted fails.
     qqresults compat plan --org ORG --skip FILE --out FILE
     qqresults compat commands --kinds FILE --manifest FILE [--run DIR]
     qqresults compat publish --repo OWNER/NAME --run-id N --out DIR
@@ -209,6 +212,18 @@ def cmd_scorecard(args) -> int:
         print(json.dumps(card.to_dict(), indent=2, sort_keys=True))
     else:
         print(scorecard.to_markdown(card), end="")
+    return 0
+
+
+def cmd_check_store(args) -> int:
+    bad = store.check_append_only(Path(args.store), args.against, args.staged)
+    for line in bad[:50]:
+        print(f"qqresults: not write-once: {line}", file=sys.stderr)
+    if bad:
+        print(f"qqresults: {len(bad)} change(s) edit or delete a stored record; the store is only "
+              "ever added to (README, \"The results store\")", file=sys.stderr)
+        return 1
+    print("the store only adds records" + (" (staged)" if args.staged else ""))
     return 0
 
 
@@ -449,6 +464,13 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--test", help="history: the test id")
     q.add_argument("--json", action="store_true")
     q.set_defaults(func=cmd_query)
+
+    ck = sub.add_parser("check-store", help="check the store's git history only adds records")
+    ck.add_argument("--store", required=True, help="a git checkout of the store (results branch)")
+    ck.add_argument("--against", default="", metavar="REF",
+                    help="check only REF..HEAD, or with --staged the staged changes against REF")
+    ck.add_argument("--staged", action="store_true", help="check the staged changes (before a commit)")
+    ck.set_defaults(func=cmd_check_store)
 
     sc = sub.add_parser("scorecard", help="plan §8's metrics from the store")
     sc.add_argument("--store", required=True)

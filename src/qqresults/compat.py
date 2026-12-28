@@ -154,10 +154,16 @@ def read_plan(data: Any) -> dict:
 
 # --- the kind commands (each repo's job) -------------------------------------------------------
 
+# What a presubmit builder runs (#36 N4): a kind's interim run, deploy or bench command never runs
+# in the check, whatever a kind adds later.
+CHECKED_CAPABILITIES = ("fetch", "build", "test")
+
+
 def kind_commands(manifest: dict, kinds: dict) -> list[tuple[str, str, str]]:
     """(capability, kind, command) for the manifest's targets, as qq's generated CI runs them:
     each capability in turn, in the order the kinds list them, then every kind that has an interim
-    command for it. kinds is `qqcfg get kinds`; manifest is `qqsync show`."""
+    command for it. Only presubmit's capabilities (CHECKED_CAPABILITIES) run. kinds is `qqcfg get
+    kinds`; manifest is `qqsync show`."""
     known = {k.get("name"): k for k in kinds.get("kind", []) if isinstance(k, dict)}
     used: list[str] = []
     for t in manifest.get("targets", []):
@@ -168,7 +174,8 @@ def kind_commands(manifest: dict, kinds: dict) -> list[tuple[str, str, str]]:
             used.append(kind)
     caps: list[str] = []
     for kind in used:
-        caps += [c for c in known[kind].get("capabilities", []) if c not in caps]
+        caps += [c for c in known[kind].get("capabilities", [])
+                 if c not in caps and c in CHECKED_CAPABILITIES]
     steps = []
     for cap in caps:
         for kind in used:
