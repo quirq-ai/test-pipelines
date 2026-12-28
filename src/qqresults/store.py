@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import filecmp
 import json
+import re
 import shutil
 import tempfile
 from collections.abc import Iterator
@@ -206,3 +207,89 @@ def open_store(location: str | Path, backend: str = "files") -> FileStore:
     if backend != "files":
         raise StoreError(f"unknown store backend {backend!r}; v0 has only 'files'")
     return FileStore(Path(location))
+
+
+# --- write-once check for the results branch (item 26; README, "The results store") -----------
+
+# Regenerated on every collect, so they may change; everything else in the store is a record and
+# may only be added. A file under derived/ is recomputed from the records too.
+DERIVED_FILES = frozenset({"scorecard.md", "scorecard.json"})
+DERIVED_DIRS = ("derived/",)
+
+
+def is_derived(path: str) -> bool:
+    return path in DERIVED_FILES or path.startswith(DERIVED_DIRS)
+
+
+def not_appended(name_status: str, accepted: frozenset[str] = frozenset()) -> list[str]:
+    """The changes in `git log/diff -z --name-status --no-renames` output that are not additions
+    of a record: an edit, delete or type change of anything but a derived file. A token starting
+    with `@` names the commit the following changes belong to (`--format=@%H`); a commit in
+    accepted (a reviewed list, README "When the check fails") is skipped. Paths come NUL-ended and
+    unquoted, so a non-ASCII name reads as itself."""
+    bad, commit = [], ""
+    tokens = iter(name_status.split("\0"))
+    for token in tokens:
+        token = token.lstrip("\n")
+        if not token:
+            continue
+        if token.startswith("@"):
+            commit = token[1:].strip()
+            continue
+        path = next(tokens, "")
+        if token == "A" or is_derived(path) or commit in accepted:
+            continue
+        where = f"{commit[:12]}: " if commit else ""
+        bad.append(f"{where}{token[:1]} {path}")
+    return bad
+
+
+_SHA = re.compile(r"[0-9a-f]{40}")
+
+
+def read_accepted(path: Path) -> frozenset[str]:
+    """The reviewed list of commits whose changes to records are accepted: one full commit id per
+    line, then `#` and why. A malformed line fails, so a typo never accepts a commit silently."""
+    out = set()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as e:
+        raise StoreError(f"{path}: {e.strerror or e}") from None
+    for n, line in enumerate(lines, 1):
+        sha, _, why = line.partition("#")
+        sha = sha.strip()
+        if not sha:
+            continue
+        if not _SHA.fullmatch(sha) or not why.strip():
+            raise StoreError(f"{path}:{n}: needs a full commit id, then # and why")
+        out.add(sha)
+    return frozenset(out)
+
+
+def check_append_only(store_dir: Path, against: str = "", staged: bool = False,
+                      accepted: frozenset[str] = frozenset()) -> list[str]:
+    """What breaks write-once in the store's git checkout: in the staged changes against
+    `against` (before a push), or in every commit of the branch's history (or of `against`..HEAD).
+    The store's `results` branch is only ever added to; a record is never edited or deleted.
+
+    A merge is compared with each of its parents (`-m` without `--first-parent`), so a merge that
+    keeps one side (`merge -s ours`) and drops the other's records is caught."""
+    import subprocess
+
+    if staged:
+        if not against:
+            raise StoreError("a staged check needs the ref to compare with")
+        cmd = ["diff", "--cached", "-z", "--no-renames", "--name-status", against]
+    else:
+        if not against:
+            shallow = subprocess.run(["git", "-C", str(store_dir), "rev-parse",
+                                      "--is-shallow-repository"], capture_output=True, text=True)
+            if shallow.returncode != 0 or shallow.stdout.strip() != "false":
+                raise StoreError(f"{store_dir} is a shallow clone, or not a git checkout: its "
+                                 "whole history cannot be checked")
+        cmd = ["log", "-z", "--no-renames", "--name-status", "-m", "--format=@%H",
+               f"{against}..HEAD" if against else "HEAD"]
+    p = subprocess.run(["git", "-C", str(store_dir), *cmd, "--"], capture_output=True, text=True)
+    if p.returncode != 0:
+        raise StoreError(f"git {cmd[0]} in {store_dir}: {p.stderr.strip()[:200] or p.returncode}")
+    return not_appended(p.stdout, accepted)

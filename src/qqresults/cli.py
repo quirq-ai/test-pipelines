@@ -20,6 +20,9 @@
     qqresults scorecard --store DIR [--days N] [--json] [--collect-report FILE] [--compat-skip FILE]
         Plan §8's metrics from the store; with --collect-report, says whether collect was complete.
         The compatibility check's latest verdicts form a table of their own.
+    qqresults check-store --store DIR [--against REF] [--staged] [--accept FILE]
+        The store's git history (or the staged changes against REF) only adds records: anything
+        but scorecard.md, scorecard.json and derived/ that is edited or deleted fails.
     qqresults compat plan --org ORG --skip FILE --out FILE
     qqresults compat commands --kinds FILE --manifest FILE [--run DIR]
     qqresults compat publish --repo OWNER/NAME --run-id N --out DIR
@@ -212,6 +215,19 @@ def cmd_scorecard(args) -> int:
     return 0
 
 
+def cmd_check_store(args) -> int:
+    accepted = store.read_accepted(Path(args.accept)) if args.accept else frozenset()
+    bad = store.check_append_only(Path(args.store), args.against, args.staged, accepted)
+    for line in bad[:50]:
+        print(f"qqresults: not write-once: {line}", file=sys.stderr)
+    if bad:
+        print(f"qqresults: {len(bad)} change(s) edit or delete a stored record; the store is only "
+              "ever added to (README, \"The results store\")", file=sys.stderr)
+        return 1
+    print("the store only adds records" + (" (staged)" if args.staged else ""))
+    return 0
+
+
 def cmd_compat(args) -> int:
     gh = backends.load("github")
     token = os.environ.get("GITHUB_TOKEN", "")
@@ -251,7 +267,11 @@ def cmd_compat(args) -> int:
     origin = {"repo": os.environ.get("GITHUB_REPOSITORY", args.repo), "run_id": int(run_id),
               "attempt": int(attempt), "at": scorecard.fmt_time(dt.datetime.now(dt.UTC))}
     path = compat.publish(gh.API, args.repo, int(args.run_id), origin, token, Path(args.out),
-                          gh.http_get, gh._unzip)
+                          gh.http_get, gh._unzip, cancelled=args.cancelled)
+    if path is None:
+        print(f"compat run {args.run_id} was cancelled before its plan job finished: nothing to "
+              "publish")
+        return 0
     for d in sorted(path.iterdir()):
         b = bundle.read(d)
         print(f"{b.run.repo} ({b.run.role}) at {b.run.commit or '(no commit)'}: "
@@ -450,6 +470,16 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--json", action="store_true")
     q.set_defaults(func=cmd_query)
 
+    ck = sub.add_parser("check-store", help="check the store's git history only adds records")
+    ck.add_argument("--store", required=True, help="a git checkout of the store (results branch)")
+    ck.add_argument("--against", default="", metavar="REF",
+                    help="check only REF..HEAD, or with --staged the staged changes against REF")
+    ck.add_argument("--staged", action="store_true", help="check the staged changes (before a commit)")
+    ck.add_argument("--accept", metavar="FILE",
+                    help="a reviewed list of commits whose changes to records are accepted (one "
+                         "full commit id per line, then # and why)")
+    ck.set_defaults(func=cmd_check_store)
+
     sc = sub.add_parser("scorecard", help="plan §8's metrics from the store")
     sc.add_argument("--store", required=True)
     sc.add_argument("--days", type=int, default=7)
@@ -474,6 +504,9 @@ def build_parser() -> argparse.ArgumentParser:
                     "that fails")
     cp.add_argument("--repo", help="publish: OWNER/NAME of the repo the compat run is in")
     cp.add_argument("--run-id", help="publish: the compat run")
+    cp.add_argument("--cancelled", action="store_true",
+                    help="publish: the compat run was cancelled; publish nothing unless its plan "
+                         "job succeeded")
     cp.add_argument("--github-output", default=os.environ.get("GITHUB_OUTPUT"),
                     help=argparse.SUPPRESS)
     cp.set_defaults(func=cmd_compat)

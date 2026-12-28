@@ -112,7 +112,8 @@ status unknown" rather than waiting on runs.
 
 ### A partial collect says so
 
-`collect` skips an artifact it cannot read (an API error such as a rate-limited 403, a bad
+A repo's artifact listing is read up to 20 pages (2,000 artifacts, newest first); when it is cut
+there, the report names it as a skip, so the card says "Collect incomplete". `collect` skips an artifact it cannot read (an API error such as a rate-limited 403, a bad
 archive, a bundle that fails its checks) with a warning, so one bad artifact cannot block the
 others, and a repo whose artifacts cannot be listed does not stop the next repo. An artifact
 from a run collect does not trust (a fork's pull request, a workflow not allowed, a
@@ -213,9 +214,26 @@ failure record's links are additive: a later default-branch run can add links (a
 record) to a record an earlier run opened, and a record with a digested subject may carry any id,
 so a default-branch run of an allowed workflow can add to any record of its repo.
 
-The `results` branch is only ever added to, by the `scorecard` workflow. Gate's
-`qq-state-branches` ruleset (gate `settings/github.toml`, applied with the repo rulesets at gate
-`6610664`) blocks force-pushes and deletion of it, so nothing can rewrite the stored history.
+The `results` branch is only ever added to, by the `scorecard` workflow. Each run, the
+workflow runs `qqresults check-store` over the branch's whole history (a blob-less clone, trees
+only; a merge is compared with each of its parents), and before it pushes, over the staged
+changes: an edit, delete, rename or type change of anything but `scorecard.md`,
+`scorecard.json` and `derived/` (files recomputed from the records) is a violation. A staged
+violation fails the save step and nothing is pushed. Gate's `qq-state-branches` ruleset (gate
+`settings/github.toml`, applied with the repo rulesets at gate `6610664`) blocks force-pushes and
+deletion of it, so the stored history cannot be rewritten; a missing branch is started afresh,
+which only that ruleset prevents.
+
+### When the check fails
+
+A violation in the history does not stop collecting, since artifacts expire: the run still
+collects and saves new records (the staged check still guards that push), then fails at its
+last step, so the `scorecard` writer turns red on the monitoring dashboard's Health page, and
+every later run stays red until the cause is dealt with. The history cannot be rewritten, so a
+person reviews the flagged commit (its id is in the step's output) and, if it was harmless (for
+example a mistaken edit that a later commit reverted), adds its full id to
+`.github/results-accepted.txt` with `#` and why, in a reviewed pull request. The check skips the
+commits listed there and no others; a malformed line fails the check.
 
 ## Retry, then compare with base (V0-TST-03)
 
@@ -526,6 +544,18 @@ column, never as the repo failing.
   rollup (its `config/checks.ts`); `tests/test_workflows.py` keeps every other job from being
   named like that.
 - It never blocks a merge, is never a required check and opens no issues.
+- Only presubmit's capabilities run (`fetch`, `build`, `test`; `compat.CHECKED_CAPABILITIES`): a
+  kind's interim `run`, `deploy` or `bench` command never runs in the check. A cancelled compat run
+  (its concurrency group gave way) publishes nothing, and the plan artifact is kept 14 days, so
+  re-running an older compat run's failed jobs still publishes.
+- Known limits (test-pipelines #36): the card names the skip file's repos, not the archived ones
+  the plan leaves out; the workflow names its toolchains (setup-python, setup-node), so a new
+  toolchain such as Go needs a workflow edit; a repo `x`'s qq bundle and a repo named `x_qq` would
+  share a bundle name (no such pair exists); a qq that ignores TERM for its 30 s grace, or is
+  killed for memory, reads "build failed" or "test failed", not "timed out", and never green; and
+  the kind commands run before qq's path on the same runner, so their global side effects (a
+  global pnpm, `pip install` into setup-python's interpreter) reach qq's column for a repo that
+  pins no toolchain.
 
 ```sh
 qqresults compat commands --kinds kinds.json --manifest manifest.json   # what a repo's job runs

@@ -154,10 +154,16 @@ def read_plan(data: Any) -> dict:
 
 # --- the kind commands (each repo's job) -------------------------------------------------------
 
+# What a presubmit builder runs (#36 N4): a kind's interim run, deploy or bench command never runs
+# in the check, whatever a kind adds later.
+CHECKED_CAPABILITIES = ("fetch", "build", "test")
+
+
 def kind_commands(manifest: dict, kinds: dict) -> list[tuple[str, str, str]]:
     """(capability, kind, command) for the manifest's targets, as qq's generated CI runs them:
     each capability in turn, in the order the kinds list them, then every kind that has an interim
-    command for it. kinds is `qqcfg get kinds`; manifest is `qqsync show`."""
+    command for it. Only presubmit's capabilities (CHECKED_CAPABILITIES) run. kinds is `qqcfg get
+    kinds`; manifest is `qqsync show`."""
     known = {k.get("name"): k for k in kinds.get("kind", []) if isinstance(k, dict)}
     used: list[str] = []
     for t in manifest.get("targets", []):
@@ -168,7 +174,8 @@ def kind_commands(manifest: dict, kinds: dict) -> list[tuple[str, str, str]]:
             used.append(kind)
     caps: list[str] = []
     for kind in used:
-        caps += [c for c in known[kind].get("capabilities", []) if c not in caps]
+        caps += [c for c in known[kind].get("capabilities", [])
+                 if c not in caps and c in CHECKED_CAPABILITIES]
     steps = []
     for cap in caps:
         for kind in used:
@@ -362,9 +369,16 @@ def _result(run_id: str, test_id: str, status: Status, message: str) -> Result:
 
 
 def publish(api: str, repo: str, compat_run: int, origin: dict, token: str, out: Path,
-            get, unzip) -> Path:
-    """Write the compat run's bundles under out/<artifact name> and return that directory."""
+            get, unzip, cancelled: bool = False) -> Path | None:
+    """Write the compat run's bundles under out/<artifact name> and return that directory.
+
+    A cancelled run whose plan job did not succeed (its concurrency group gave way to a newer one
+    before the plan ran) has nothing to publish: None (#36 N3). A cancelled run whose plan job
+    did succeed is published like any other: a repo job that was cancelled is that repo's CRASH."""
     jobs = run_jobs(api, repo, compat_run, token, get)
+    if cancelled and not any(j.get("name") == PLAN_JOB and j.get("conclusion") == "success"
+                             for j in jobs):
+        return None
     plan_data = fetch_plan(api, repo, compat_run, jobs, token, get, unzip)
     path = out / f"{ARTIFACT_PREFIX}{compat_run}-{origin['run_id']}-{origin['attempt']}"
     path.mkdir(parents=True, exist_ok=False)

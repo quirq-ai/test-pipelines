@@ -7,6 +7,7 @@ import pytest
 from qqresults import bundle, cli, scorecard, verdict
 from qqresults.backends import github
 from qqresults.model import CaseVerdict, Change, Failure, Result, Run, Verdict
+from qqresults import store
 from qqresults.store import FileStore, RunFilter, StoreError
 
 
@@ -1029,3 +1030,205 @@ def test_a_rate_limited_403_names_the_rate_limit(monkeypatch):
                                             "X-RateLimit-Reset": reset}))
         with pytest.raises(github.GitHubAPIError, match=r"HTTP 403 Forbidden \(rate limited"):
             github._request("https://api.github.com/x", "t")
+
+
+def _git(d, *a):
+    import subprocess
+    subprocess.run(["git", "-C", str(d), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                   check=True, capture_output=True)
+
+
+def _store_repo(tmp_path):
+    d = tmp_path / "store"
+    d.mkdir()
+    _git(d, "init", "-q", "-b", "results")
+    (d / "runs" / "a").mkdir(parents=True)
+    (d / "runs" / "a" / "run.json").write_text("{}")
+    (d / "scorecard.md").write_text("one")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-q", "-m", "first")
+    return d
+
+
+def test_check_append_only_accepts_added_records_and_derived_edits(tmp_path):
+    d = _store_repo(tmp_path)
+    (d / "runs" / "b").mkdir()
+    (d / "runs" / "b" / "run.json").write_text("{}")
+    (d / "scorecard.md").write_text("two")
+    (d / "derived").mkdir()
+    (d / "derived" / "flakes.json").write_text("{}")
+    _git(d, "add", "-A")
+    assert store.check_append_only(d, "HEAD", staged=True) == []
+    _git(d, "commit", "-q", "-m", "second")
+    assert store.check_append_only(d) == []
+
+
+@pytest.mark.parametrize("change", ["edit", "delete", "rename"])
+def test_check_append_only_refuses_a_changed_record(tmp_path, change):
+    d = _store_repo(tmp_path)
+    rec = d / "runs" / "a" / "run.json"
+    if change == "edit":
+        rec.write_text('{"passed": true}')
+    elif change == "delete":
+        rec.unlink()
+    else:
+        rec.rename(d / "runs" / "a" / "moved.json")
+    _git(d, "add", "-A")
+    staged = store.check_append_only(d, "HEAD", staged=True)
+    assert staged and all("runs/a/run.json" in b for b in staged)
+    _git(d, "commit", "-q", "-m", "bad")
+    history = store.check_append_only(d)
+    assert history and history[0].endswith("runs/a/run.json")
+    assert store.check_append_only(d, "HEAD") == []          # nothing after HEAD
+
+
+def test_check_store_cli_fails_on_a_deleted_record(tmp_path, capsys):
+    from qqresults import cli
+    d = _store_repo(tmp_path)
+    (d / "runs" / "a" / "run.json").unlink()
+    _git(d, "commit", "-q", "-am", "bad")
+    assert cli.main(["check-store", "--store", str(d)]) == 1
+    assert "not write-once" in capsys.readouterr().err
+
+
+def test_a_cut_artifact_listing_says_so():
+    full = {"artifacts": [{"name": f"qq-results-{i}", "id": i, "created_at": "2026-10-01T00:00:00Z"}
+                          for i in range(100)]}
+    cut: list[str] = []
+    arts = github.list_result_artifacts("o/x", "", get=lambda url, token: json.dumps(full).encode(),
+                                        max_pages=2, cut=cut)
+    assert len(arts) == 200
+    assert cut == ["o/x: the artifact listing stops after 2 pages (200 artifacts); older ones were not read"]
+    cut.clear()
+    short = {"artifacts": full["artifacts"][:3]}
+    github.list_result_artifacts("o/x", "", get=lambda url, token: json.dumps(short).encode(), cut=cut)
+    assert cut == []
+
+
+def test_a_merge_that_drops_records_is_caught(tmp_path):
+    d = _store_repo(tmp_path)
+    _git(d, "checkout", "-q", "-b", "stale")
+    _git(d, "checkout", "-q", "results")
+    (d / "runs" / "b").mkdir()
+    (d / "runs" / "b" / "run.json").write_text("{}")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-q", "-m", "a new record")
+    # On the stale branch, keep its tree and drop the newer record: a fast-forward for results.
+    _git(d, "checkout", "-q", "stale")
+    _git(d, "merge", "-q", "-s", "ours", "-m", "keep ours", "results")
+    _git(d, "checkout", "-q", "results")
+    _git(d, "merge", "-q", "--ff-only", "stale")
+    assert store.check_append_only(d) == [
+        f"{store_head(d)[:12]}: D runs/b/run.json"]
+
+
+def store_head(d):
+    import subprocess
+    return subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], capture_output=True,
+                          text=True, check=True).stdout.strip()
+
+
+def test_a_merge_that_only_adds_records_passes(tmp_path):
+    d = _store_repo(tmp_path)
+    _git(d, "checkout", "-q", "-b", "side")
+    (d / "runs" / "c").mkdir()
+    (d / "runs" / "c" / "run.json").write_text("{}")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-q", "-m", "side record")
+    _git(d, "checkout", "-q", "results")
+    (d / "runs" / "b").mkdir()
+    (d / "runs" / "b" / "run.json").write_text("{}")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-q", "-m", "main record")
+    _git(d, "merge", "-q", "--no-ff", "-m", "both", "side")
+    assert store.check_append_only(d) == []
+
+
+def test_a_staged_rename_reads_as_a_delete(tmp_path):
+    d = _store_repo(tmp_path)
+    (d / "runs" / "a" / "run.json").rename(d / "runs" / "a" / "moved.json")
+    _git(d, "add", "-A")
+    assert store.check_append_only(d, "HEAD", staged=True) == ["D runs/a/run.json"]
+
+
+def test_a_type_change_is_refused(tmp_path):
+    d = _store_repo(tmp_path)
+    rec = d / "runs" / "a" / "run.json"
+    rec.unlink()
+    rec.symlink_to("elsewhere")
+    _git(d, "add", "-A")
+    assert store.check_append_only(d, "HEAD", staged=True) == ["T runs/a/run.json"]
+
+
+def test_only_the_top_level_scorecard_files_are_derived(tmp_path):
+    d = _store_repo(tmp_path)
+    (d / "runs" / "a" / "scorecard.json").write_text("{}")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-q", "-m", "x")
+    (d / "runs" / "a" / "scorecard.json").write_text('{"x": 1}')
+    _git(d, "add", "-A")
+    assert store.check_append_only(d, "HEAD", staged=True) == ["M runs/a/scorecard.json"]
+    assert not store.is_derived("scorecard.md.bak") and not store.is_derived("derivedx/a")
+
+
+def test_a_non_ascii_derived_path_reads_as_itself(tmp_path):
+    d = _store_repo(tmp_path)
+    (d / "derived").mkdir()
+    (d / "derived" / "é.json").write_text("1")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-q", "-m", "x")
+    (d / "derived" / "é.json").write_text("2")
+    (d / "runs" / "a" / "é.json").write_text("{}")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-q", "-m", "y")
+    (d / "runs" / "a" / "é.json").unlink()
+    _git(d, "add", "-A")
+    assert store.check_append_only(d, "HEAD", staged=True) == ["D runs/a/é.json"]
+    assert store.check_append_only(d) == []
+
+
+def test_a_shallow_clone_or_no_checkout_is_refused(tmp_path):
+    d = _store_repo(tmp_path)
+    (d / "runs" / "b").mkdir()
+    (d / "runs" / "b" / "run.json").write_text("{}")
+    _git(d, "add", "-A")
+    _git(d, "commit", "-q", "-m", "second")
+    shallow = tmp_path / "shallow"
+    _git(tmp_path, "clone", "-q", "--depth", "1", f"file://{d}", str(shallow))
+    with pytest.raises(store.StoreError, match="shallow"):
+        store.check_append_only(shallow)
+    with pytest.raises(store.StoreError, match="shallow clone, or not a git checkout"):
+        store.check_append_only(tmp_path / "nothing")
+    (tmp_path / "plain").mkdir()
+    with pytest.raises(store.StoreError, match="git diff"):
+        store.check_append_only(tmp_path / "plain", "HEAD", staged=True)
+    with pytest.raises(store.StoreError, match="git log"):
+        store.check_append_only(d, "no-such-ref")
+    with pytest.raises(store.StoreError, match="needs the ref"):
+        store.check_append_only(d, staged=True)
+
+
+def test_accepted_commits_are_skipped_and_the_list_is_strict(tmp_path, capsys):
+    from qqresults import cli
+    d = _store_repo(tmp_path)
+    (d / "runs" / "a" / "run.json").unlink()
+    _git(d, "commit", "-q", "-am", "bad")
+    sha = store_head(d)
+    ok = tmp_path / "accepted.txt"
+    ok.write_text(f"# reviewed\n{sha}  # a mistaken delete, reviewed\n")
+    assert store.check_append_only(d, accepted=store.read_accepted(ok)) == []
+    assert cli.main(["check-store", "--store", str(d), "--accept", str(ok)]) == 0
+    for bad in (f"{sha}\n", f"{sha[:12]} # short\n", "not-a-sha # x\n"):
+        ok.write_text(bad)
+        with pytest.raises(store.StoreError, match="full commit id"):
+            store.read_accepted(ok)
+    ok.write_text(f"{'0' * 40} # another commit\n")
+    assert cli.main(["check-store", "--store", str(d), "--accept", str(ok)]) == 1
+
+
+def test_collect_reports_a_cut_listing(tmp_path):
+    page = {"artifacts": [{"name": f"other-{i}", "id": i, "created_at": "2026-10-01T00:00:00Z"}
+                          for i in range(100)]}
+    st = store.FileStore(tmp_path / "s")
+    _new, _old, errors = github.collect("o/x", st, "", get=lambda url, token: json.dumps(page).encode())
+    assert any("the artifact listing stops after 20 pages" in e for e in errors)

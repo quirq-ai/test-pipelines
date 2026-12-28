@@ -122,6 +122,13 @@ def test_kind_commands_run_in_capability_order_as_generated_ci_does():
         compat.kind_commands({"targets": [{"name": "x", "kind": "nope"}]}, KINDS)
 
 
+def test_kind_commands_never_run_a_deploy_run_or_bench_command():
+    kinds = {"kind": [{"name": "k", "capabilities": ["fetch", "run", "deploy", "bench", "test"],
+                       "interim": {"fetch": "f", "run": "r", "deploy": "d", "bench": "b", "test": "t"}}]}
+    assert compat.kind_commands({"targets": [{"name": "a", "kind": "k"}]}, kinds) == [
+        ("fetch", "k", "f"), ("test", "k", "t")]
+
+
 def test_run_kind_commands_stops_at_the_first_failure(tmp_path, capsys):
     ran = []
 
@@ -298,6 +305,26 @@ def test_publish_needs_a_successful_plan_job(tmp_path):
         return json.dumps({"jobs": [{"name": "plan", "conclusion": "failure"}]}).encode()
     with pytest.raises(compat.CompatError, match="no successful plan job"):
         compat.publish(API, REPO, 5, ORIGIN, "tok", tmp_path, get, github._unzip)
+
+
+def test_a_run_cancelled_before_its_plan_publishes_nothing(tmp_path):
+    for plan in ({"name": "plan", "conclusion": "cancelled"}, None):
+        def get(url, token, plan=plan):
+            return json.dumps({"jobs": [plan] if plan else []}).encode()
+        assert compat.publish(API, REPO, 5, ORIGIN, "tok", tmp_path, get, github._unzip,
+                              cancelled=True) is None
+        with pytest.raises(compat.CompatError, match="no successful plan job"):
+            compat.publish(API, REPO, 5, ORIGIN, "tok", tmp_path, get, github._unzip)
+
+
+def test_a_cancelled_run_whose_plan_ran_is_published(tmp_path):
+    # One repo job cancelled at its time limit cancels the run; the other repos still count.
+    get = _api([_job("a"), _job("b", "cancelled", {s: "success" for s in compat.STEPS[:2]})],
+               _plan("a", "b"))
+    path = compat.publish(API, REPO, 5, ORIGIN, "tok", tmp_path, get, github._unzip,
+                          cancelled=True)
+    read = [bundle.read(d) for d in sorted(path.iterdir())]
+    assert [(b.run.repo, b.verdict.passed) for b in read] == [("o/a", True), ("o/b", False)]
 
 
 # --- collect and the scorecard -------------------------------------------------------------
