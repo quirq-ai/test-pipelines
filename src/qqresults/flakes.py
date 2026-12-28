@@ -11,7 +11,8 @@ It reads only the repo's post-submit runs (code that landed on main; never a pul
 presubmit, nor a merge-queue run whose change may never land), first runs only (`role` ""),
 within window_days. Per test, a run is one job on one commit, all its attempts together; it is
 flaky when the test was FLAKY in the run (passed on a retry), or failed in one attempt and passed
-in another. A failure includes EXONERATED (it failed with that code too). A test is known flaky
+in another. KNOWN_FLAKY is a flaky run too (it passed on a retry); EXONERATED is a failure (it
+failed with that code too). A test is known flaky
 when it has at least min_runs runs, min_flaky_runs of them flaky, and a flake rate of at least
 min_flake_rate_pct (infra-config flakes.toml [exoneration]).
 
@@ -22,8 +23,10 @@ UNEXPECTED, whatever its history: a change that breaks a flaky test is still a b
 reported as one test (`qq::<step>`) is never known flaky. A history older than MAX_AGE_HOURS
 knows no flakes. A test in this run that is not in known_tests is new (V1-TST-03): one that failed
 any run, retries included, is UNEXPECTED; one that passed is, with a rerun command, run
-new_test_runs more times, and one failure or missing result there makes it UNEXPECTED. Without a
-history nothing is new and nothing is known flaky, and the verdict says so.
+new_test_runs more times, and one failure or missing result there makes it UNEXPECTED. A new test
+that only skipped is neither rerun nor refused. Without a history, or with one that knows no test
+(no post-submit run in the window), nothing is new and nothing is known flaky, and the verdict
+says so.
 """
 from __future__ import annotations
 
@@ -94,7 +97,8 @@ def per_test(store, repo: str, since: str, until: str) -> dict[str, TestStats]:
                 continue
             for t in tested:
                 s = not_expected.get(t)
-                seen[t].add("flaky" if s == VerdictStatus.FLAKY.value else
+                seen[t].add("flaky" if s in (VerdictStatus.FLAKY.value,
+                                             VerdictStatus.KNOWN_FLAKY.value) else
                             "pass" if s is None else "fail")
         for t, outcomes in seen.items():
             st = stats[t]
@@ -212,10 +216,12 @@ def exonerate_known(v: Verdict, h: History) -> Verdict:
 
 def new_tests(results, h: History) -> list[str]:
     """The tests in this run that the history has never seen in a post-submit run, whatever
-    their result here."""
+    their result here, except one that only ever skipped here (it did not run, so there is
+    nothing to check: a platform-only test, say)."""
     if not h.known_tests:
         return []
-    return sorted({r.test_id for r in results} - h.known_tests)
+    ran = {r.test_id for r in results if r.status != "SKIP"}
+    return sorted(ran - h.known_tests)
 
 
 def refuse_flaky_new(v: Verdict, failed: dict[str, tuple[int, int, int]], cut: str = "",

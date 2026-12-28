@@ -144,10 +144,12 @@ def cmd_collect(args) -> int:
         _log_collect(args.report, {"repo": repo, "finished": False})
     for repo in args.repo:
         listed, refused = True, []
+        kw = {"prefixes": tuple(args.artifact_prefix)} if args.artifact_prefix else {}
+        if getattr(args, "hold_failures", False):
+            kw["prefixes"] = tuple(p for p in kw.get("prefixes", (gh.ARTIFACT_PREFIX, gh.FAILURE_PREFIX))
+                                   if p != gh.FAILURE_PREFIX)
         try:
-            new, old, errors = gh.collect(repo, st, token, trust=trust, refused=refused,
-                                          **({"prefixes": tuple(args.artifact_prefix)}
-                                             if args.artifact_prefix else {}))
+            new, old, errors = gh.collect(repo, st, token, trust=trust, refused=refused, **kw)
         except Error as e:   # one repo failing to list must not hide the others
             new, old, errors, listed = 0, 0, [f"{repo}: {e}"], False
         print(f"{repo}: {new} new, {old} already stored, {len(errors)} skipped, "
@@ -220,6 +222,12 @@ def cmd_scorecard(args) -> int:
                                compat.read_skip(Path(args.compat_skip)) if args.compat_skip else None)
     if args.collect_report:
         card.collect = scorecard.collect_status(Path(args.collect_report))
+    if args.config_warnings:
+        try:
+            card.config_warnings = list(dict.fromkeys(l for l in Path(args.config_warnings).read_text(
+                encoding="utf-8").splitlines() if l.strip()))
+        except FileNotFoundError:
+            pass
     rule = (_or_default(lambda: recurrence.rule_from_infra_config(Path(args.infra_config)), None,
                         "postmortem.toml") if args.infra_config else None)
     card.org = scorecard.org_metrics(st, until, Path(args.precision) if args.precision else None,
@@ -247,8 +255,21 @@ def _or_default(load, default, what: str):
     try:
         return load()
     except Error as e:
-        print(f"qqresults: warning: {what}: {e}; using the built-in values", file=sys.stderr)
+        message = f"{what}: {e}; using the built-in values"
+        print(f"qqresults: warning: {message}", file=sys.stderr)
+        _config_warning(message)
         return default
+
+
+def _config_warning(message: str) -> None:
+    """A ::warning:: annotation on the run, and a line in $QQ_CONFIG_WARNINGS (when set), which
+    the card lists (scorecard --config-warnings), so a fallback is never silent."""
+    line = " ".join(message.split())[:300]
+    print(f"::warning::{line}")
+    path = os.environ.get("QQ_CONFIG_WARNINGS")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
 
 
 def cmd_flakes(args) -> int:
@@ -263,6 +284,9 @@ def cmd_flakes(args) -> int:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(h, indent=1, sort_keys=True) + "\n", encoding="utf-8")
             print(f"{repo}: {len(h['known_tests'])} tests, {len(h['known_flaky'])} known flaky -> {path}")
+            if not h["known_tests"]:
+                _config_warning(f"{repo}: no post-submit run in {pol.thresholds.window_days} days, "
+                                "so its flake history knows no test and the new-test check is off")
             continue
         since = (now - dt.timedelta(days=pol.thresholds.window_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
         stats = flakes.per_test(st, repo, since, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
@@ -630,6 +654,9 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--compat-skip", metavar="FILE",
                     help="the compatibility check's skip list (.github/compat-skip.toml): the "
                          "Compatibility table names the repos it leaves out, and why")
+    sc.add_argument("--config-warnings", metavar="FILE",
+                    help="lines the run's commands wrote when an infra-config file did not read "
+                         "($QQ_CONFIG_WARNINGS); the card lists them")
     sc.add_argument("--precision", metavar="FILE",
                     help="the gardener ledger's summary/precision.json (missing: not measured)")
     sc.add_argument("--rollbacks", metavar="DIR",
@@ -712,9 +739,17 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "failure" and args.infra_config:
             failures.use_labels(failures.labels_from_infra_config(Path(args.infra_config)))
         elif args.command == "collect" and args.infra_config:
-            failures.use_labels(_or_default(
-                lambda: failures.labels_from_infra_config(Path(args.infra_config)), None,
-                "postmortem.toml [labels]"))
+            try:
+                failures.use_labels(failures.labels_from_infra_config(Path(args.infra_config)))
+            except Error as e:
+                # The store is write-once: a record stored with the wrong labels stays wrong. Hold
+                # back failure records (not results) until the labels read; the artifacts wait.
+                failures.use_labels(None)
+                args.hold_failures = True
+                print(f"qqresults: warning: postmortem.toml [labels]: {e}; using the built-in "
+                      "values and holding back failure records", file=sys.stderr)
+                _config_warning(f"postmortem.toml [labels]: {e}; failure records are not "
+                                "collected until it reads")
         return args.func(args)
     except Error as e:
         print(f"qqresults: {e}", file=sys.stderr)

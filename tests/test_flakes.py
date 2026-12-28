@@ -17,8 +17,8 @@ def put(st, tmp_path, n, kind, commit, tests, attempt=1, job="unit", role="", fi
     """Store one run: tests is {test id: status in the verdict}, EXPECTED ones passed."""
     run = Run(id=f"github/o/x/{n}/{attempt}/{job}", repo="o/x", kind=kind, commit=commit, backend="github",
               attempt=attempt, finished_at=finished, role=role)
-    results = [Result(run_id=run.id, test_id=t, status="PASS" if s in ("EXPECTED", "FLAKY") else "FAIL",
-                      expected=s in ("EXPECTED", "FLAKY")) for t, s in tests.items()]
+    results = [Result(run_id=run.id, test_id=t, status="PASS" if s in ("EXPECTED", "FLAKY", "KNOWN_FLAKY") else "FAIL",
+                      expected=s in ("EXPECTED", "FLAKY", "KNOWN_FLAKY")) for t, s in tests.items()]
     bad = [CaseVerdict(t, s) for t, s in tests.items() if s != "EXPECTED"]
     v = Verdict(run_id=run.id, passed=not any(s == "UNEXPECTED" for s in tests.values()),
                 counts={}, tests=bad)
@@ -129,6 +129,40 @@ def test_an_empty_history_finds_nothing_new():
                             flakes.History()) == []
 
 
+def test_a_new_test_that_only_skipped_is_not_rerun_or_refused(tmp_path, state):
+    # Audit R1: a skip never passes, so a skipped new test would fail every rerun.
+    repo, _ = repo_with(tmp_path, "t::ok pass\n", "t::ok pass\nt::win skip\n")
+    run = first_run(repo, tmp_path)
+    h = flakes.read(history_file(tmp_path, tests=("t::ok",), flaky=()), "o/x", NOW)
+    _, b = sink.sink(run, ["results/*.xml"], repo, tmp_path / "out", rerun_cmd=CMD, history=h)
+    assert b.verdict.passed and not b.verdict.inputs
+    assert flakes.new_tests([Result(run_id="r", test_id="t::win", status="SKIP", expected=True),
+                             Result(run_id="r", test_id="t::new", status="PASS", expected=True)],
+                            flakes.read(history_file(tmp_path, tests=("t::ok",), flaky=()), "o/x", NOW)
+                            ) == ["t::new"]
+
+
+def test_a_history_that_knows_no_test_says_the_new_test_check_is_off(tmp_path, state):
+    # Audit R6: a repo with no post-submit run in the window.
+    repo, _ = repo_with(tmp_path, "t::ok pass\n", "t::ok pass\nt::new late\n")
+    run = first_run(repo, tmp_path)
+    h = flakes.read(history_file(tmp_path, tests=(), flaky=()), "o/x", NOW)
+    _, b = sink.sink(run, ["results/*.xml"], repo, tmp_path / "out", rerun_cmd=CMD, history=h)
+    assert b.verdict.passed and "the new-test check is off" in b.verdict.reason
+
+
+def test_a_known_flaky_run_counts_as_flaky_in_the_history(tmp_path):
+    # Audit R5: KNOWN_FLAKY passed on a retry, so it must keep the test on the known-flaky list.
+    st = FileStore(tmp_path / "store")
+    for n in range(10):
+        put(st, tmp_path, n, "postsubmit", f"{n:040x}",
+            {"t::a": "KNOWN_FLAKY" if n < 5 else "EXPECTED"})
+    stats = flakes.per_test(st, "o/x", "2026-12-14T00:00:00Z", "2026-12-28T12:00:00Z")
+    assert (stats["t::a"].runs, stats["t::a"].flaky, stats["t::a"].failed) == (10, 5, 0)
+    h = flakes.history(st, "o/x", NOW)
+    assert h["known_flaky"] == [{"test": "t::a", "runs": 10, "flaky": 5, "rate_pct": 50.0}]
+
+
 def test_no_history_says_so(tmp_path):
     h = flakes.read(tmp_path / "missing.json", "o/x", NOW)
     assert h.note.startswith("no flake history") and not h.known_tests
@@ -200,3 +234,14 @@ def test_exonerate_known_flakes_switch(tmp_path, state, on, status):
     _, b = sink.sink(run, ["results/*.xml"], repo, tmp_path / "out", rerun_cmd=CMD, history=h,
                      policy=Policy(exonerate_known_flakes=on))
     assert b.verdict.passed and [c.status for c in b.verdict.tests] == [status]
+
+
+def test_flakes_write_warns_when_a_repo_has_no_post_submit_run(tmp_path, monkeypatch, capsys):
+    # Audit R6: the card lists it, so an empty history never switches the check off unseen.
+    from qqresults import cli
+    w = tmp_path / "w.txt"
+    monkeypatch.setenv("QQ_CONFIG_WARNINGS", str(w))
+    FileStore(tmp_path / "store")
+    assert cli.main(["flakes", "write", "--store", str(tmp_path / "store"), "--repo", "o/x"]) == 0
+    assert "::warning::o/x: no post-submit run in 14 days" in capsys.readouterr().out
+    assert "new-test check is off" in w.read_text()

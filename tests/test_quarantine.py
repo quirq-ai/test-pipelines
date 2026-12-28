@@ -114,7 +114,7 @@ def test_the_sink_applies_the_repos_list(tmp_path):
     (tmp_path / "r.xml").write_text(JUNIT)
     (tmp_path / "infra").mkdir()
     (tmp_path / "infra" / "quarantine.toml").write_text(entry())
-    run = Run.from_dict({"id": "local/demo/1", "repo": "o/demo", "commit": "a" * 40, "kind": "presubmit",
+    run = Run.from_dict({"id": "local/demo/1", "repo": "o/demo", "commit": "a" * 40, "kind": "postsubmit",
                          "finished_at": "2026-12-28T10:00:00Z"})
     _, b = sink.sink(run, ["r.xml"], tmp_path, tmp_path / "out", quarantine_file="infra/quarantine.toml",
                      today=TODAY)
@@ -153,9 +153,33 @@ def test_a_change_cannot_quarantine_the_test_it_breaks(tmp_path):
     _, b = sink.sink(run, ["r.xml"], tmp_path, tmp_path / "out2", quarantine_file="infra/quarantine.toml",
                      today=TODAY, base_commit=landed)
     assert b.verdict.passed and b.verdict.counts == {"EXPECTED": 1, "QUARANTINED": 1}
-    with pytest.raises(sink.SinkError, match="not in the checkout"):
-        sink.sink(run, ["r.xml"], tmp_path, tmp_path / "out3", quarantine_file="infra/quarantine.toml",
-                  today=TODAY, base_commit="f" * 40)
+    # Audit R3: a base that cannot be read fails the verdict but keeps the run's results.
+    _, b = sink.sink(run, ["r.xml"], tmp_path, tmp_path / "out3", quarantine_file="infra/quarantine.toml",
+                     today=TODAY, base_commit="f" * 40)
+    assert not b.verdict.passed and "not in the checkout" in b.verdict.reason
+    assert b.verdict.counts.get("UNEXPECTED") == 1 and (tmp_path / "out3").is_dir()
+    # The change.base_sha path, the one real pull requests use.
+    run_b = Run.from_dict({"id": "local/demo/2", "repo": "o/demo", "commit": "a" * 40, "kind": "presubmit",
+                           "finished_at": "2026-12-28T10:00:00Z",
+                           "change": {"repo": "o/demo", "number": 1, "base_sha": landed,
+                                      "head_sha": "a" * 40}})
+    _, b = sink.sink(run_b, ["r.xml"], tmp_path, tmp_path / "out4", quarantine_file="infra/quarantine.toml",
+                     today=TODAY)
+    assert b.verdict.passed and b.verdict.counts == {"EXPECTED": 1, "QUARANTINED": 1}
+
+
+def test_with_no_base_only_a_post_submit_run_uses_its_own_list(tmp_path):
+    # Audit R4: with no base known, a change could quarantine the test it breaks.
+    (tmp_path / "r.xml").write_text(JUNIT)
+    (tmp_path / "infra").mkdir()
+    (tmp_path / "infra" / "quarantine.toml").write_text(entry())
+    for kind in ("presubmit", "gate"):
+        run = Run.from_dict({"id": "local/demo/1", "repo": "o/demo", "commit": "a" * 40, "kind": kind,
+                             "finished_at": "2026-12-28T10:00:00Z"})
+        _, b = sink.sink(run, ["r.xml"], tmp_path, tmp_path / f"out-{kind}",
+                         quarantine_file="infra/quarantine.toml", today=TODAY)
+        assert not b.verdict.passed and b.verdict.counts.get("UNEXPECTED") == 1
+        assert "no base commit known" in b.verdict.reason
 
 
 def test_a_passing_verdict_does_not_keep_a_stale_unexpected_count():

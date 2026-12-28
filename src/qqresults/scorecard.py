@@ -65,6 +65,7 @@ class Scorecard:
     collect: dict | None = None   # collect_status() of the collect before it, when given
     compat: dict | None = None    # compat.table(): the compatibility check's latest verdicts
     org: list[Metric] = field(default_factory=list)   # org_metrics(): read from other writers
+    config_warnings: list[str] = field(default_factory=list)   # infra-config fallbacks this run
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -275,7 +276,8 @@ def flake_rate(runs: list[tuple[Run, Verdict]]) -> Metric:
     for tries in attempts.values():
         tries.sort(key=lambda rv: rv[0].attempt)
         rerun_fixed = len(tries) > 1 and red(*tries[0]) and not red(*tries[-1])
-        in_run = any(v.counts.get(VerdictStatus.FLAKY.value) for _, v in tries)
+        in_run = any(v.counts.get(VerdictStatus.FLAKY.value) or v.counts.get(VerdictStatus.KNOWN_FLAKY.value)
+                     for _, v in tries)
         flaky += bool(rerun_fixed or in_run)
     m.value = round(100 * flaky / len(attempts), 2)
     m.detail = f"{flaky} of {len(attempts)} runs passed only on retry"
@@ -623,6 +625,8 @@ def to_markdown(card: Scorecard) -> str:
              ""]
     if card.collect is not None:
         lines += collect_markdown(card.collect)
+    if card.config_warnings:
+        lines += ["**Warnings:**", ""] + [f"- {w.replace('|', '/')}" for w in card.config_warnings] + [""]
     if card.skipped:
         lines += [f"{card.skipped} stored record(s) could not be read and were left out.", ""]
     if not card.repos:

@@ -20,6 +20,8 @@ jobs:
     permissions:
       contents: write        # push to the results branch of this repo only
       actions: read          # list and download workflow artifacts
+    env:
+      QQ_CONFIG_WARNINGS: ${{ github.workspace }}/.qq/config-warnings.txt   # infra-config fallbacks, for the card
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
@@ -34,9 +36,11 @@ jobs:
           else
             git worktree add --orphan -b results .qq/store
           fi
-      # infra-config, public and read only, through its own loader (qqcfg): the public labels
-      # collect keeps (postmortem.toml [labels]) and the known-flake thresholds (flakes.toml
-      # [exoneration]).
+      # infra-config, public and read only, read as data (tomllib; its code never runs here): the
+      # public labels collect keeps (postmortem.toml [labels]), the known-flake thresholds
+      # (flakes.toml [exoneration]) and the recurrence rule. A file that does not read leaves the
+      # built-in values, with a ::warning:: and a line on the card (QQ_CONFIG_WARNINGS); collect
+      # then holds back failure records until the labels read.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/infra-config
@@ -121,10 +125,11 @@ jobs:
           [ "$COLLECT" = success ] || echo '{"repo": "(collect step)", "finished": false}' >> "$REPORT"
           # Written beside and moved into place, so a failing run never leaves an empty card.
           qqresults scorecard --store .qq/store --days 7 --collect-report "$REPORT" \
-            --compat-skip .github/compat-skip.toml $ORG \
+            --compat-skip .github/compat-skip.toml $ORG --config-warnings "$QQ_CONFIG_WARNINGS" \
             --repo quirq-ai/xo-space --repo quirq-ai/innernet > "$RUNNER_TEMP/scorecard.md"
           qqresults scorecard --store .qq/store --days 7 --collect-report "$REPORT" --json \
-            --compat-skip .github/compat-skip.toml $ORG > "$RUNNER_TEMP/scorecard.json"
+            --compat-skip .github/compat-skip.toml $ORG --config-warnings "$QQ_CONFIG_WARNINGS" \
+            > "$RUNNER_TEMP/scorecard.json"
           mv "$RUNNER_TEMP/scorecard.md" "$RUNNER_TEMP/scorecard.json" .qq/store/
           cat .qq/store/scorecard.md >> "$GITHUB_STEP_SUMMARY"
       - name: save the store

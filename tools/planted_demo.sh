@@ -80,7 +80,9 @@ qsink() {  # qsink NAME TODAY -> $code and $out
   rm -f tests/.ran
   python3 -m pytest -q -p no:cacheprovider --junitxml=results/junit.xml >/dev/null || true
   code=0
+  # A post-submit run on main: the list as landed applies (a change would need its base, audit R4).
   out=$(qqresults sink --backend local --repo demo/flakes --commit "$(git rev-parse HEAD)" \
+    --kind postsubmit \
     --junit 'results/*.xml' --root . --out "$work/out-flakes-$1" --quarantine infra/quarantine.toml \
     --today "$2" --fail-on-verdict 2>&1) || code=$?
   printf '%s\n' "$out" | grep -E '^(verdict|  [A-Z])' || true

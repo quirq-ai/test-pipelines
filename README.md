@@ -373,18 +373,20 @@ reason = "timing-dependent assertion"
 ```
 
 Pass it to the sink with `quarantine: infra/quarantine.toml` (or `-` for flakes.toml's path). A
-listed test that fails is `QUARANTINED`: it does not fail the verdict, and the verdict counts it.
-It still runs and is still stored, so its flake rate keeps being measured. Every entry fails the
-run once its expiry date has passed, whether or not the test failed, until the test is fixed and
-the entry removed, or the quarantine is renewed with a new date (a reviewed change). An entry
-without an issue, with a bad date or held longer than `max_days`, a test listed twice, or a list
-that does not read fails the run too; no file is no quarantine. On a change (a pull request or
-merge-queue run, or with `--base`), only entries its base commit already has apply, with the
-base's issue and expiry: a change cannot quarantine the test it breaks, and an entry it adds or
-renews applies once it lands. Its own list's problems still fail it. A post-submit run on main
-uses the list as landed. The issue link is checked by shape only (not that it exists or is
-open), so the repo's CODEOWNERS should own the file (flakes.toml `approval = "owner"`); xo-space,
-innernet and website have no CODEOWNERS file yet.
+listed test that fails is `QUARANTINED`: it does not fail the verdict, and the verdict counts
+it. It still runs and is still stored, so its flake rate keeps being measured. Every entry fails
+the run once its expiry date has passed, whether or not the test failed, until the test is fixed
+and the entry removed, or the quarantine is renewed with a new date (a reviewed change). An
+entry without an issue, with a bad date or held longer than `max_days`, a test listed twice, or
+a list that does not read fails the run too; no file is no quarantine. On a change (a pull
+request or merge-queue run, or with `--base`), only entries its base commit already has apply,
+with the base's issue and expiry: a change cannot quarantine the test it breaks, and an entry it
+adds or renews applies once it lands. Its own list's problems still fail it. A base commit that
+cannot be read applies no entry and fails the verdict with the reason; the run's results are
+still written and stored. A post-submit run on main uses the list as landed; any other run with
+no base known applies no entry, and the verdict says so. The issue link is checked by shape only
+(not that it exists or is open), so the repo's CODEOWNERS should own the file (flakes.toml
+`approval = "owner"`); xo-space, innernet and website have no CODEOWNERS file yet.
 
 ```sh
 qqresults quarantine add --test 'tests.test_x::test_y' --issue <issue URL> --days 7   # an agent's quarantine
@@ -402,7 +404,7 @@ reads only the repo's post-submit runs on main in the last `window_days` (infra-
 flakes.toml `[exoneration]`, 14): code that landed, never a pull request's presubmit nor a
 merge-queue run whose change may never land. Per test, a run is one job on one commit with all its
 attempts, and it is flaky when the test passed on a retry (FLAKY) or failed in one attempt and
-passed in another (EXONERATED counts as a failure). A test is **known flaky** with
+passed in another (KNOWN_FLAKY is flaky too; EXONERATED counts as a failure). A test is **known flaky** with
 at least `min_runs` (10) runs, `min_flaky_runs` (3) of them flaky and a flake rate of at least
 `min_flake_rate_pct` (5%). `qqresults flakes show --store DIR --repo OWNER/NAME` prints the flake
 rate per test.
@@ -418,14 +420,17 @@ A builder passes that file to the sink as `history` (fetch it from
   per-test results reports it) is never known flaky. Quarantine (above) is the deliberate, dated
   way to stop a test blocking.
 - With `rerun`, a test the history has never seen in a post-submit run is **new**, whatever its
-  result here. One that failed any run so far, its retries included (so a FLAKY one too), is
+  result here, except one that only skipped (it did not run: a platform-only test, say), which is
+  neither rerun nor refused. One that failed any run so far, its retries included (so a FLAKY one too), is
   `UNEXPECTED` at once; one that passed runs `new_test_runs` (5) more times before the change may
   land, and one failure or missing result there makes it `UNEXPECTED` ("new test is flaky").
   Over `max_new_tests` (50) new passing tests only the first are rerun, and the verdict says so.
   A test whose id changes every run (a timestamp in a parameter) is always new. The extra runs
   are stored with role `newtest`.
 - A missing, unreadable, foreign or stale (over 48 hours old) history exonerates nothing, and
-  the verdict says so; a missing one also finds no new tests.
+  the verdict says so; a missing one also finds no new tests. A history that knows no test (no
+  post-submit run in the window) finds no new tests either: the verdict says the new-test check
+  is off, and `flakes write` puts that on the card.
 
 The rerun command often reruns the whole suite, so a new test can run during the retries of
 another; those runs do not count towards its check. CI proves both done-whens in
@@ -437,9 +442,14 @@ Every `--infra-config` reads infra-config's `config/flakes.toml` and `config/pos
 data (Python's `tomllib`); nothing here imports or runs infra-config's code, since these
 commands run in jobs that hold a write token. infra-config's own CI checks the files against
 their schemas. In the `scorecard` workflow (collect, flake histories, the card, recurrence) a
-file that does not read leaves the built-in values with a warning, and the card is written to a
-temporary file and moved into place, so a config problem never stops collecting or blanks the
-card. The sink and `quarantine` stay strict: a config that does not read fails them.
+file that does not read leaves the built-in values, with a `::warning::` annotation and a line
+under "Warnings" on the card (the commands append it to `$QQ_CONFIG_WARNINGS`, which `scorecard
+--config-warnings` reads). While `postmortem.toml [labels]` does not read, `collect` stores
+results but holds back failure records: the store is write-once, so a record filtered with the
+wrong labels would stay wrong; they are collected once the labels read, as long as GitHub still
+keeps their artifacts (90 days by default). The card is written to a temporary file and moved
+into place, so a config problem never stops collecting results or blanks the card. The sink and
+`quarantine` stay strict: a config that does not read fails them.
 
 ## Failure records (V0-TST-04)
 

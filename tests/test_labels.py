@@ -101,5 +101,27 @@ def test_collect_keeps_the_built_in_list_when_the_config_does_not_read(tmp_path,
     monkeypatch.setattr(cli, "cmd_collect", lambda args: called.setdefault("ran", True) and 0)
     assert main(["collect", "--store", str(tmp_path / "s"), "--repo", "o/x",
                  "--infra-config", str(root)]) == 0
-    assert called and "using the built-in values" in capsys.readouterr().err
+    out = capsys.readouterr()
+    assert called and "using the built-in values" in out.err
+    assert "::warning::postmortem.toml [labels]" in out.out
     assert failures.PUBLIC_LABELS == failures.DEFAULT_LABELS
+
+
+def test_collect_holds_back_failure_records_while_the_labels_do_not_read(tmp_path, monkeypatch):
+    # Audit R2: the store is write-once, so a record filtered with the wrong labels stays wrong.
+    from qqresults import backends
+    root = infra(tmp_path, "[labels\n")
+    warnings = tmp_path / "warnings.txt"
+    monkeypatch.setenv("QQ_CONFIG_WARNINGS", str(warnings))
+    gh = backends.load("github")
+    seen = []
+    monkeypatch.setattr(gh, "collect", lambda repo, st, token, **kw: seen.append(kw.get("prefixes")) or (0, 0, []))
+    assert main(["collect", "--store", str(tmp_path / "s"), "--repo", "o/x",
+                 "--infra-config", str(root)]) == 0
+    assert seen == [(gh.ARTIFACT_PREFIX,)]
+    assert "failure records are not collected" in warnings.read_text()
+    seen.clear()
+    (root / "config" / "postmortem.toml").write_text(LABELS)
+    assert main(["collect", "--store", str(tmp_path / "s"), "--repo", "o/x",
+                 "--infra-config", str(root)]) == 0
+    assert seen == [None]   # every prefix again

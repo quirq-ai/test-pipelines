@@ -58,6 +58,9 @@ def sink(run: Run, patterns: list[str], root: Path, out: Path, rerun_cmd: str = 
         v = verdict.compute(run, results)
     if history is not None:
         notes = [history.note] if history.note else []
+        if not history.note and not history.known_tests:
+            notes.append("the flake history knows no test (no post-submit run in its window): "
+                         "the new-test check is off")
         if rerun_cmd and policy.new_test_runs:
             v, extra, note = _check_new_tests(run, results, v, history, rerun_cmd, root, policy,
                                               keep_raw)
@@ -79,8 +82,19 @@ def sink(run: Run, patterns: list[str], root: Path, out: Path, rerun_cmd: str = 
         # base already has apply. A post-submit run on main tests landed code: its list stands.
         qbase = base_commit or (run.change.base_sha if run.change else "")
         if qbase:
-            q = quarantine.only_landed(q, _base_quarantine(root, qbase, quarantine_file, today,
-                                                           policy))
+            unread = ""
+            try:
+                base_q = _base_quarantine(root, qbase, quarantine_file, today, policy)
+            except SinkError as e:   # fail the verdict, never lose the run's results
+                base_q, unread = quarantine.Quarantine(), str(e)
+            q = quarantine.only_landed(q, base_q)
+            if unread:
+                q.problems = q.problems + [unread]
+        elif run.kind != "postsubmit":
+            # Not a post-submit run on main and no base known: nothing tells which entries landed.
+            q = quarantine.Quarantine(problems=q.problems)
+            if (root / quarantine_file).is_file():
+                v = _with_note(v, "quarantine: no base commit known for this run, so no entry applies")
         v = quarantine.apply(v, q, today)
     b = bundle.Bundle(run, results, v)
     return bundle.write(b, out), b
