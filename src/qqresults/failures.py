@@ -500,26 +500,81 @@ _VALUE = re.compile(
     rf"github/(?P<o3>{_OWNER})/(?P<r3>{_NAME_RE})/[0-9]{{1,20}}/[0-9]{{1,5}}/"
     rf"(?P<j3>[A-Za-z0-9_.-]{{1,100}})")
 _REPO = re.compile(rf"{_OWNER}/{_NAME_RE}")
-# Stage, signal and channel show only when they are one of these known values; anything else is
+# Stage, signal and channel show only when they are one of the known values; anything else is
 # WITHHELD, however harmless it looks, because a word list cannot tell every security label from
-# an ordinary one (audit R1). The values are those the pipelines that report failures use:
+# an ordinary one (audit R1). The list is infra-config's postmortem.toml [labels] (V1 item 27),
+# which the callers pass with --infra-config (use_labels). Without one, the built-in copy below
+# stands, the values the pipelines that report failures use:
 #   - stage: the daily canary pipeline's stages (plan §5.8), and the run kinds a red run or an
 #     auto-revert happens in (RunKind: presubmit, gate, postsubmit);
 #   - signal: the health signals (infra-config health.toml), and `health`, the probe signal the
 #     failure action's example and failure-demo report;
 #   - channel: the release channels (infra-config channels.toml and repos.toml).
-# TODO(suraj): read the allowlist from infra-config (channels.toml, health.toml and the canary
-# pipeline's stages) instead of keeping a copy here.
-PUBLIC_LABELS: dict[str, frozenset[str]] = {
+# infra-config's validator checks that every channel and health signal is in its list.
+DEFAULT_LABELS: dict[str, frozenset[str]] = {
     "stage": frozenset({"select", "build", "verify", "fuzz-smoke", "deploy", "probe", "soak",
                         "declare", "presubmit", "gate", "postsubmit"}),
     "signal": frozenset({"health", "canary-probe", "canary-deploy", "main-red-minutes",
                          "error-rate", "session-drop"}),
     "channel": frozenset({"canary", "dev", "stable"}),
 }
-LABEL_FIELDS = tuple(PUBLIC_LABELS)
+PUBLIC_LABELS: dict[str, frozenset[str]] = dict(DEFAULT_LABELS)
+LABEL_FIELDS = tuple(DEFAULT_LABELS)
+_LABEL = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 VALUE_FIELDS = ("build_digest", "last_good", "first_bad", "run_id") + Failure.LINKS
 WITHHELD = "withheld"
+
+
+def check_labels(labels: object, source: str = "labels") -> dict[str, frozenset[str]]:
+    """labels as PUBLIC_LABELS holds them, or FailureError. Every field is listed, and every
+    value is a short lower-case word that does not read as security (a list is reviewed, but a
+    value in it goes public on every record that carries it)."""
+    if not isinstance(labels, dict):
+        raise FailureError(f"{source}: not a table")
+    extra = sorted(set(labels) - set(LABEL_FIELDS))
+    missing = [f for f in LABEL_FIELDS if f not in labels]
+    if extra or missing:
+        raise FailureError(f"{source}: needs exactly {', '.join(LABEL_FIELDS)}"
+                           + (f" (unknown: {', '.join(map(str, extra))})" if extra else "")
+                           + (f" (missing: {', '.join(missing)})" if missing else ""))
+    out = {}
+    for field in LABEL_FIELDS:
+        values = labels[field]
+        if not isinstance(values, (list, tuple, set, frozenset)) or not values:
+            raise FailureError(f"{source}: {field} must be a non-empty list")
+        for v in values:
+            if not isinstance(v, str) or not _LABEL.fullmatch(v):
+                raise FailureError(f"{source}: {field} value {str(v)[:40]!r} is not a short "
+                                   "lower-case word")
+            if v == WITHHELD or reads_as_security(v):
+                raise FailureError(f"{source}: {field} value {v!r} cannot be public")
+        out[field] = frozenset(values)
+    return out
+
+
+def use_labels(labels: dict[str, frozenset[str]] | None) -> None:
+    """Show these labels from now on (None: the built-in DEFAULT_LABELS)."""
+    PUBLIC_LABELS.clear()
+    PUBLIC_LABELS.update(DEFAULT_LABELS if labels is None else check_labels(labels))
+
+
+def labels_from_infra_config(root: Path) -> dict[str, frozenset[str]] | None:
+    """postmortem.toml [labels] of an infra-config checkout, read with its own loader (qqcfg),
+    or None when that file has no [labels] yet."""
+    import importlib.util
+    path = Path(root) / "tools" / "qqcfg.py"
+    spec = importlib.util.spec_from_file_location("qqcfg", path)
+    if spec is None or not path.is_file():
+        raise FailureError(f"{path}: not an infra-config checkout (no tools/qqcfg.py)")
+    qqcfg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(qqcfg)
+    try:
+        pm = qqcfg.load(Path(root))["postmortem"]
+    except (KeyError, getattr(qqcfg, "ConfigError", ValueError)) as e:
+        raise FailureError(f"{root}: {e}") from None
+    if "labels" not in pm:
+        return None
+    return check_labels(pm["labels"], "infra-config postmortem.toml [labels]")
 
 
 def public_value(v: str, repo: str, field: str = "") -> str:

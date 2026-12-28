@@ -34,6 +34,14 @@ jobs:
           else
             git worktree add --orphan -b results .qq/store
           fi
+      # infra-config, public and read only, through its own loader (qqcfg): the public labels
+      # collect keeps (postmortem.toml [labels]) and the known-flake thresholds (flakes.toml
+      # [exoneration]).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/infra-config
+          path: .qq/infra-config
+          persist-credentials: false
       # Write-once (README, "The results store"): no commit on the branch ever edited or deleted
       # a record, only added one. Checked on a blob-less clone of its whole history (trees only).
       # A failure does not stop collecting (artifacts expire), and new records are still saved
@@ -67,24 +75,16 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REPORT: ${{ runner.temp }}/collect-report.jsonl
         run: |
-          qqresults collect --store .qq/store --report "$REPORT" \
+          qqresults collect --store .qq/store --infra-config .qq/infra-config --report "$REPORT" \
             --repo quirq-ai/xo-space --repo quirq-ai/innernet
-          qqresults collect --store .qq/store --report "$REPORT" --repo quirq-ai/test-pipelines \
-            --workflow .github/workflows/presubmit.yml --workflow .github/workflows/failure-demo.yml
-          qqresults collect --store .qq/store --report "$REPORT" \
+          qqresults collect --store .qq/store --infra-config .qq/infra-config --report "$REPORT" \
+            --repo quirq-ai/test-pipelines --workflow .github/workflows/presubmit.yml --workflow .github/workflows/failure-demo.yml
+          qqresults collect --store .qq/store --infra-config .qq/infra-config --report "$REPORT" \
             --repo quirq-ai/perf --cross-repo quirq-ai/perf \
             --workflow .github/workflows/perf-publish.yml
-          qqresults collect --store .qq/store --report "$REPORT" \
+          qqresults collect --store .qq/store --infra-config .qq/infra-config --report "$REPORT" \
             --repo quirq-ai/test-pipelines --cross-repo quirq-ai/test-pipelines \
             --workflow .github/workflows/compat-publish.yml --artifact-prefix qq-compat-
-      # The known-flake thresholds (flakes.toml [exoneration]), read through infra-config's own
-      # loader; infra-config is public and read only.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        if: always()
-        with:
-          repository: ${{ github.repository_owner }}/infra-config
-          path: .qq/infra-config
-          persist-credentials: false
       # Each repo's flake history (V1-TST-02/03): flake rate per test in its gate and post-submit
       # runs, which the sink reads to exonerate known flakes and to find new tests. Recomputed
       # every time, so it lives under derived/, which the write-once check lets change.

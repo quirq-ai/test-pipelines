@@ -480,8 +480,13 @@ the store carry only:
   `soak`, `declare` (the canary pipeline's stages, plan §5.8), `presubmit`, `gate` or
   `postsubmit`; signal `health`, `canary-probe`, `canary-deploy`, `main-red-minutes`,
   `error-rate` or `session-drop` (infra-config `health.toml`); channel `canary`, `dev` or
-  `stable`. Any other label shows as `withheld`, however harmless it looks. TODO(suraj): read
-  the list from infra-config instead of keeping a copy;
+  `stable`. Any other label shows as `withheld`, however harmless it looks. The list is
+  infra-config's `postmortem.toml` `[labels]` when the caller passes an infra-config checkout
+  (`--infra-config`, the failure action's `infra-config` input; the scorecard's collect always
+  does), whose validator checks every channel and health signal is listed; each value must be a
+  short lower-case word that does not read as security, or the call fails. Without a checkout,
+  or while that file has no `[labels]`, the copy built into this version (above) stands. A label
+  an older list allowed and a newer one drops is withheld when the store collects it;
 - the subject, build digest, last good, first bad, run and every link (culprit, fix, covering
   test, operation, failure class, postmortem, issue) only when it is a commit (7 to 40 hex), a
   digest (`sha1:`, `sha256:` or `sha512:` with its full hex length), `owner/repo@<commit>` or

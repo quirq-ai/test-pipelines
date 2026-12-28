@@ -571,6 +571,9 @@ def build_parser() -> argparse.ArgumentParser:
     co.add_argument("--report", metavar="FILE",
                     help="append what was collected and skipped, per repo, as JSON lines, for "
                          "scorecard --collect-report")
+    co.add_argument("--infra-config", metavar="PATH",
+                    help="the public stage, signal and channel labels from this infra-config "
+                         "checkout's postmortem.toml [labels] (default: the built-in list)")
     co.set_defaults(func=cmd_collect)
 
     q = sub.add_parser("query", help="read the results store")
@@ -651,6 +654,9 @@ def build_parser() -> argparse.ArgumentParser:
     for name in failures.VALUE_LINKS:
         if name != "operation":
             fa.add_argument("--" + name.replace("_", "-"), dest=name, help="link")
+    fa.add_argument("--infra-config", metavar="PATH",
+                    help="the public stage, signal and channel labels from this infra-config "
+                         "checkout's postmortem.toml [labels] (default: the built-in list)")
     fa.add_argument("--mirror", metavar="OWNER/NAME",
                     help="mirror to one labelled issue in this repo (GITHUB_TOKEN, issues: write)")
     fa.add_argument("--github-output", default=os.environ.get("GITHUB_OUTPUT"),
@@ -680,6 +686,8 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"compat {args.action} needs " + ", ".join(
                 "--" + m.replace("_", "-") for m in missing))
     try:
+        if args.command in ("failure", "collect") and args.infra_config:
+            failures.use_labels(failures.labels_from_infra_config(Path(args.infra_config)))
         return args.func(args)
     except Error as e:
         print(f"qqresults: {e}", file=sys.stderr)
