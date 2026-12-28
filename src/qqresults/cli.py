@@ -20,6 +20,9 @@
     qqresults scorecard --store DIR [--days N] [--json] [--collect-report FILE] [--compat-skip FILE]
         Plan §8's metrics from the store; with --collect-report, says whether collect was complete.
         The compatibility check's latest verdicts form a table of their own.
+    qqresults flakes show|write --store DIR --repo OWNER/NAME [--infra-config DIR] [--all]
+        Flake rate per test in the repo's gate and post-submit runs (V1-TST-01); write puts the
+        history the sink's --history reads at derived/flakes/<owner>/<repo>.json (V1-TST-02/03).
     qqresults quarantine check|add [--file infra/quarantine.toml] [--test ID --issue URL --days N]
         The repo's quarantine list (V1-TST-01): check fails on an expired or malformed entry;
         add appends one, expiring in --days (at most flakes.toml max_days).
@@ -53,7 +56,7 @@ import re
 import sys
 from pathlib import Path
 
-from qqresults import __version__, backends, bundle, compat, failures, policy, quarantine, scorecard, sink, store
+from qqresults import __version__, backends, bundle, compat, failures, flakes, policy, quarantine, scorecard, sink, store
 from qqresults.errors import Error
 from qqresults.model import FailureKind, Run, RunKind
 
@@ -91,7 +94,9 @@ def cmd_sink(args) -> int:
                         setup=args.setup or "", keep_raw=args.keep_raw_junit,
                         quarantine_file=(pol.quarantine_file if args.quarantine == "-"
                                          else args.quarantine or ""),
-                        today=args.today)
+                        today=args.today,
+                        history=flakes.read(Path(args.history), run.repo, dt.datetime.now(dt.UTC))
+                        if args.history else None)
     v = b.verdict
     print(f"run {run.id} ({run.kind}): {len(b.results)} result(s) -> {path}")
     print(f"verdict: {'PASS' if v.passed else 'FAIL'} {v.counts} {v.reason}".rstrip())
@@ -226,6 +231,33 @@ def _date(text: str) -> dt.date:
         return dt.date.fromisoformat(text)
     except ValueError:
         raise argparse.ArgumentTypeError(f"not a date like 2026-12-28: {text!r}") from None
+
+
+def cmd_flakes(args) -> int:
+    pol = policy.from_infra_config(Path(args.infra_config)) if args.infra_config else policy.Policy()
+    st = store.open_store(args.store)
+    now = dt.datetime.now(dt.UTC)
+    for repo in args.repo:
+        h = flakes.history(st, repo, now, pol.thresholds)
+        if args.action == "write":
+            path = flakes.history_path(Path(args.store), repo)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(h, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            print(f"{repo}: {len(h['known_tests'])} tests, {len(h['known_flaky'])} known flaky -> {path}")
+            continue
+        since = (now - dt.timedelta(days=pol.thresholds.window_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        stats = flakes.per_test(st, repo, since, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        known = {f["test"] for f in h["known_flaky"]}
+        rows = sorted(stats.items(), key=lambda kv: (-kv[1].rate_pct, kv[0]))
+        print(f"{repo}: {len(stats)} tests in {pol.thresholds.window_days} days of gate and "
+              f"post-submit runs; {len(known)} known flaky")
+        for t, x in rows:
+            if args.all or x.flaky or x.failed:
+                print(f"  {x.rate_pct:6.2f}%  {x.flaky:3}/{x.runs:<3} flaky  {x.failed:3} failed  "
+                      f"{t}{'  (known flaky)' if t in known else ''}")
+    for message in st.skipped.values():
+        print(f"qqresults: warning: {message}", file=sys.stderr)
+    return 0
 
 
 def cmd_quarantine(args) -> int:
@@ -454,10 +486,21 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--quarantine", metavar="FILE",
                    help="the repo's quarantine list, relative to --root (`-`: flakes.toml's "
                         "[quarantine] file, by default infra/quarantine.toml); no file, no quarantine")
+    s.add_argument("--history", metavar="FILE",
+                   help="the repo's flake history (the store's derived/flakes/<owner>/<repo>.json): "
+                        "known-flaky failures are KNOWN_FLAKY, and with --rerun new tests are rerun")
     s.add_argument("--today", type=_date, help=argparse.SUPPRESS)
     s.add_argument("--github-output", default=os.environ.get("GITHUB_OUTPUT"),
                    help=argparse.SUPPRESS)
     s.set_defaults(func=cmd_sink)
+
+    fl = sub.add_parser("flakes", help="flake rate per test, and the history the sink reads")
+    fl.add_argument("action", choices=["show", "write"])
+    fl.add_argument("--store", required=True)
+    fl.add_argument("--repo", action="append", required=True, metavar="OWNER/NAME")
+    fl.add_argument("--infra-config", metavar="PATH", help="[exoneration] thresholds from flakes.toml")
+    fl.add_argument("--all", action="store_true", help="show: every test, not only the flaky ones")
+    fl.set_defaults(func=cmd_flakes)
 
     qa = sub.add_parser("quarantine", help="the repo's quarantine list (V1-TST-01)")
     qa.add_argument("action", choices=["check", "add"])

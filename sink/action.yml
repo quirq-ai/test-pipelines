@@ -73,6 +73,15 @@ inputs:
       repo's CODEOWNERS should own the file, since a change can add itself an entry.
     required: false
     default: ""
+  history:
+    description: >-
+      The repo's flake history, a file the scorecard job keeps on this repo's results branch at
+      derived/flakes/<owner>/<repo>.json (V1-TST-02, V1-TST-03). A failing test it calls known
+      flaky is KNOWN_FLAKY and does not fail the verdict; with rerun, a test it has never seen
+      run on main is rerun (flakes.toml new_test_runs) and refused if it fails once. A missing
+      or stale history exonerates nothing.
+    required: false
+    default: ""
   fail-on-verdict:
     description: Set to "true" to fail when the verdict fails, so the sink decides the check.
     required: false
@@ -114,6 +123,7 @@ runs:
         QQ_INFRA_CONFIG: ${{ inputs.infra-config }}
         QQ_KEEP_RAW_JUNIT: ${{ inputs.keep-raw-junit }}
         QQ_QUARANTINE: ${{ inputs.quarantine }}
+        QQ_HISTORY: ${{ inputs.history }}
       run: |
         set -euo pipefail
         python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || {
@@ -138,6 +148,7 @@ runs:
         [ -z "$QQ_INFRA_CONFIG" ] || args+=(--infra-config "$QQ_INFRA_CONFIG")
         [ "$QQ_KEEP_RAW_JUNIT" != "true" ] || args+=(--keep-raw-junit)
         [ -z "$QQ_QUARANTINE" ] || args+=(--quarantine "$QQ_QUARANTINE")
+        [ -z "$QQ_HISTORY" ] || args+=(--history "$QQ_HISTORY")
         out=$(mktemp -d "$RUNNER_TEMP/qq-results.XXXXXX")
         echo "out=$out" >> "$GITHUB_OUTPUT"
         qqresults sink "${args[@]}" --root "$GITHUB_WORKSPACE" --out "$out"

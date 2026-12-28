@@ -3,7 +3,7 @@
 # base does not block, while a change that breaks a test (through the test or through the code
 # under test) does. Builds throwaway git repos, runs their tests, then lets
 # `qqresults sink --rerun ... --fail-on-verdict` decide.
-# Then V1-TST-01's quarantine with expiry. A last case uses Rust's libtest (AUDIT-R5 N1): one
+# Then V1-TST-01's quarantine with expiry, V1-TST-02's known flakes and V1-TST-03's new tests. A last case uses Rust's libtest (AUDIT-R5 N1): one
 # fixed failure type must not exonerate.
 # Usage: tools/planted_demo.sh WORKDIR      (needs git, python3 with pytest, qqresults, and
 #        cargo for the Rust case, which is skipped without cargo except when CI=true)
@@ -109,6 +109,53 @@ if qqresults quarantine check --file infra/quarantine.toml --today 2027-01-05 2>
   echo "FAIL: quarantine check passed an expired entry"; exit 1
 fi
 echo "OK: quarantine check fails on the expired entry"
+
+# V1-TST-02 done-when: a test the store's history calls known flaky stops blocking and is counted.
+# The history is what the scorecard job writes (qqresults flakes write); here it is planted.
+now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+git rm -q infra/quarantine.toml; git commit -q -m "lift the quarantine"
+cat > "$work/history.json" <<JSON
+{"schema": "qq-flake-history/1", "repo": "demo/flakes", "generated_at": "$now", "window_days": 14,
+ "thresholds": {}, "known_tests": ["tests.test_demo::test_add", "tests.test_demo::test_planted_flake"],
+ "known_flaky": [{"test": "tests.test_demo::test_planted_flake", "runs": 20, "flaky": 5, "rate_pct": 25.0}]}
+JSON
+rm -f tests/.ran
+python3 -m pytest -q -p no:cacheprovider --junitxml=results/junit.xml >/dev/null || true
+code=0
+out=$(qqresults sink --backend local --repo demo/flakes --commit "$(git rev-parse HEAD)" \
+  --junit 'results/*.xml' --root . --out "$work/out-flakes-known" --history "$work/history.json" \
+  --fail-on-verdict 2>&1) || code=$?
+printf '%s\n' "$out" | grep -E '^(verdict|  [A-Z])' || true
+if [ "$code" = 0 ] && grep -q "KNOWN_FLAKY tests.test_demo::test_planted_flake  known flaky: 5 of 20" <<< "$out" \
+   && grep -q "'KNOWN_FLAKY': 1" <<< "$out"; then
+  echo "OK: a known-flaky failure did not block, and is counted"
+else echo "FAIL: a known-flaky failure blocked (exit $code)"; exit 1; fi
+
+# V1-TST-03 done-when: a planted flaky new test is refused. test_new_flake passes when the change
+# first runs it and fails on its second run; the history has never seen it, so it is new and is
+# run 5 more times before the change may land.
+cat >> tests/test_demo.py <<'PY'
+
+
+def test_new_flake():
+    mark = pathlib.Path(__file__).with_name(".ran-new")
+    runs = int(mark.read_text()) + 1 if mark.exists() else 1
+    mark.write_text(str(runs))
+    if runs == 2:
+        raise TimeoutError("planted: the new test lost a race")
+PY
+printf 'tests/.ran-new\n' >> .gitignore
+git commit -q -am "add a flaky new test"
+rm -f tests/.ran-new; touch tests/.ran   # the old flake passes this time, so only the new test reruns
+python3 -m pytest -q -p no:cacheprovider --junitxml=results/junit.xml >/dev/null || true
+code=0
+out=$(qqresults sink --backend local --repo demo/flakes --commit "$(git rev-parse HEAD)" \
+  --junit 'results/*.xml' --root . --out "$work/out-flakes-new" --history "$work/history.json" \
+  --rerun "$rerun" --fail-on-verdict 2>&1) || code=$?
+printf '%s\n' "$out" | grep -E '^(verdict|  [A-Z])' || true
+if [ "$code" = 1 ] && grep -q "UNEXPECTED tests.test_demo::test_new_flake  new test is flaky: failed 1 of 5" <<< "$out"; then
+  echo "OK: a planted flaky new test was refused"
+else echo "FAIL: a planted flaky new test was not refused (exit $code)"; exit 1; fi
 
 # AUDIT-R5 N1, with a real Rust test runner: libtest writes <failure type="assert"/> with no
 # message for every failing test, an assert_eq! and an unrelated panic alike. test_add reads a

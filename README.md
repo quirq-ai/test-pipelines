@@ -367,6 +367,36 @@ qqresults quarantine check                                    # fails on an expi
 CI proves the done-when in `tools/planted_demo.sh`: a planted flaky test blocks, is
 quarantined with `quarantine add`, stops blocking, and fails CI once the date passes.
 
+## Known flakes and new tests (V1-TST-02, V1-TST-03)
+
+The `scorecard` workflow writes each repo's flake history into the store, at
+`derived/flakes/<owner>/<repo>.json` (`qqresults flakes write`; schema `qq-flake-history/1`). It
+reads only the repo's gate and post-submit runs in the last `window_days` (infra-config
+flakes.toml `[exoneration]`, 14): code that passed review, never a pull request's presubmit. Per
+test, a run is one job on one commit with all its attempts, and it is flaky when the test passed
+on a retry (FLAKY) or failed in one attempt and passed in another. A test is **known flaky** with
+at least `min_runs` (10) runs, `min_flaky_runs` (3) of them flaky and a flake rate of at least
+`min_flake_rate_pct` (5%). `qqresults flakes show --store DIR --repo OWNER/NAME` prints the flake
+rate per test.
+
+A builder passes that file to the sink as `history` (fetch it from
+`https://raw.githubusercontent.com/quirq-ai/test-pipelines/refs/heads/results/derived/flakes/<owner>/<repo>.json`):
+
+- A test still failing after the retries and the base comparison that the history calls known
+  flaky is `KNOWN_FLAKY`: it does not fail the change, and the verdict counts it (flakes.toml
+  `exonerate_known_flakes`). That trades a real break in a known-flaky test for unblocked
+  changes; quarantine (above) is the deliberate, dated version of the same.
+- With `rerun`, a test that passed but that the history has never seen run on main is **new**,
+  and runs `new_test_runs` (5) more times before the change may land; one failure there makes it
+  `UNEXPECTED` ("new test is flaky"). Over `max_new_tests` (50) new tests only the first are
+  rerun, and the verdict says so. The extra runs are stored with role `newtest`.
+- A missing, unreadable, foreign or stale (over 48 hours old) history exonerates nothing, and
+  the verdict says so; a missing one also finds no new tests.
+
+The rerun command often reruns the whole suite, so a new test can run during the retries of
+another; those runs do not count towards its check. CI proves both done-whens in
+`tools/planted_demo.sh`.
+
 ## Failure records (V0-TST-04)
 
 Every held canary, canary rollback and auto-revert opens one write-once `Failure` record (plan
@@ -602,6 +632,8 @@ qqresults scorecard --store .qq/store --compat-skip .github/compat-skip.toml
 | V0-TST-03 | Verdict: retry, then compare with base | #4 | merged |
 | V0-TST-04 | Failure records with issue mirror | #6 | merged |
 | V1-TST-01 | Quarantine with expiry | | in review |
+| V1-TST-02 | Exoneration of known flakes | | in review |
+| V1-TST-03 | New-test flakiness check | | in review |
 
 ## Working here
 

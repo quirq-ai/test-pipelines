@@ -1,7 +1,8 @@
 """A stand-in test runner for the retry tests: reads cases.txt in the current directory.
 
-Each line is `<test id> <pass|fail|crash|flaky>`. A crash is a JUnit <error>. A flaky test fails
-the first time it runs (per state file $FAKE_STATE) and passes after. Writes JUnit XML to $QQ_JUNIT_DIR, or to argv[1].
+Each line is `<test id> <pass|fail|crash|flaky|late>`. A crash is a JUnit <error>. A flaky test
+fails the first time it runs (per state file $FAKE_STATE) and passes after; a late one passes the
+first time, fails the second and passes after. Writes JUnit XML to $QQ_JUNIT_DIR, or to argv[1].
 """
 import os
 import sys
@@ -16,6 +17,9 @@ for line in Path("cases.txt").read_text().splitlines():
     if outcome == "flaky":
         outcome = "pass" if test in seen else "fail"
         seen.add(test)
+    elif outcome == "late":
+        outcome = "fail" if test in seen and test + "#2" not in seen else "pass"
+        seen.add(test + "#2" if test in seen else test)
     cases.append((test, outcome))
 if state.name != "null":
     state.write_text("\n".join(sorted(seen)))

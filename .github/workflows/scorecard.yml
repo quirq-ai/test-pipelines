@@ -75,6 +75,22 @@ jobs:
           qqresults collect --store .qq/store --report "$REPORT" \
             --repo quirq-ai/test-pipelines --cross-repo quirq-ai/test-pipelines \
             --workflow .github/workflows/compat-publish.yml --artifact-prefix qq-compat-
+      # The known-flake thresholds (flakes.toml [exoneration]), read through infra-config's own
+      # loader; infra-config is public and read only.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: always()
+        with:
+          repository: ${{ github.repository_owner }}/infra-config
+          path: .qq/infra-config
+          persist-credentials: false
+      # Each repo's flake history (V1-TST-02/03): flake rate per test in its gate and post-submit
+      # runs, which the sink reads to exonerate known flakes and to find new tests. Recomputed
+      # every time, so it lives under derived/, which the write-once check lets change.
+      - name: flake histories
+        if: always()
+        run: |
+          qqresults flakes write --store .qq/store --infra-config .qq/infra-config \
+            --repo quirq-ai/xo-space --repo quirq-ai/innernet --repo quirq-ai/test-pipelines
       - name: compute the scorecard
         if: always()
         env:
