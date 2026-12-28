@@ -218,7 +218,9 @@ def cmd_compat(args) -> int:
     if args.action == "plan":
         data = compat.make_plan(gh.API, "https://github.com", args.org, Path(args.skip), token,
                                 gh.http_get)
-        Path(args.out).write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)   # compat.yml names a folder in $RUNNER_TEMP
+        out.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         for r in data["repos"]:
             print(f"check {r['repo']} at {r['branch']} {r['sha'] or '(no commits)'}")
         for r in data["skipped"]:
