@@ -382,11 +382,12 @@ a list that does not read fails the run too; no file is no quarantine. On a chan
 request or merge-queue run, or with `--base`), only entries its base commit already has apply,
 with the base's issue and expiry: a change cannot quarantine the test it breaks, and an entry it
 adds or renews applies once it lands. Its own list's problems still fail it. A base commit that
-cannot be read applies no entry and fails the verdict with the reason; the run's results are
-still written and stored. A post-submit run on main uses the list as landed; any other run with
-no base known applies no entry, and the verdict says so. The issue link is checked by shape only
-(not that it exists or is open), so the repo's CODEOWNERS should own the file (flakes.toml
-`approval = "owner"`); xo-space, innernet and website have no CODEOWNERS file yet.
+cannot be read applies no entry; it fails the verdict with the reason when the change has a list
+and a failing test, and is only noted otherwise. The run's results are still written and stored.
+A post-submit run on main uses the list as landed; any other run with no base known applies no
+entry, and the verdict says so. The issue link is checked by shape only (not that it exists or
+is open), so the repo's CODEOWNERS should own the file (flakes.toml `approval = "owner"`);
+xo-space, innernet and website have no CODEOWNERS file yet.
 
 ```sh
 qqresults quarantine add --test 'tests.test_x::test_y' --issue <issue URL> --days 7   # an agent's quarantine
@@ -442,14 +443,15 @@ Every `--infra-config` reads infra-config's `config/flakes.toml` and `config/pos
 data (Python's `tomllib`); nothing here imports or runs infra-config's code, since these
 commands run in jobs that hold a write token. infra-config's own CI checks the files against
 their schemas. In the `scorecard` workflow (collect, flake histories, the card, recurrence) a
-file that does not read leaves the built-in values, with a `::warning::` annotation and a line
-under "Warnings" on the card (the commands append it to `$QQ_CONFIG_WARNINGS`, which `scorecard
---config-warnings` reads). While `postmortem.toml [labels]` does not read, `collect` stores
-results but holds back failure records: the store is write-once, so a record filtered with the
-wrong labels would stay wrong; they are collected once the labels read, as long as GitHub still
-keeps their artifacts (90 days by default). The card is written to a temporary file and moved
-into place, so a config problem never stops collecting results or blanks the card. The sink and
-`quarantine` stay strict: a config that does not read fails them.
+file that does not read leaves the built-in values, with a `::warning::` annotation (on stderr,
+since the card goes to stdout) and a line under "Warnings" on the card (the commands append it
+to `$QQ_CONFIG_WARNINGS`, which `scorecard --config-warnings` reads). While `postmortem.toml
+[labels]` does not read, `collect` stores results but holds back failure records: the store is
+write-once, so a record filtered with the wrong labels would stay wrong; they are collected once
+the labels read, as long as GitHub still keeps their artifacts (90 days by default). The card is
+written to a temporary file and moved into place, so a config problem never stops collecting
+results or blanks the card. The sink and `quarantine` stay strict: a config that does not read
+fails them.
 
 ## Failure records (V0-TST-04)
 

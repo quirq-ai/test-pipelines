@@ -222,16 +222,16 @@ def cmd_scorecard(args) -> int:
                                compat.read_skip(Path(args.compat_skip)) if args.compat_skip else None)
     if args.collect_report:
         card.collect = scorecard.collect_status(Path(args.collect_report))
-    if args.config_warnings:
+    rule = (_or_default(lambda: recurrence.rule_from_infra_config(Path(args.infra_config)), None,
+                        "postmortem.toml") if args.infra_config else None)
+    card.org = scorecard.org_metrics(st, until, Path(args.precision) if args.precision else None,
+                                     Path(args.rollbacks) if args.rollbacks else None, rule)
+    if args.config_warnings:   # after the rule, so its own fallback is listed too
         try:
             card.config_warnings = list(dict.fromkeys(l for l in Path(args.config_warnings).read_text(
                 encoding="utf-8").splitlines() if l.strip()))
         except FileNotFoundError:
             pass
-    rule = (_or_default(lambda: recurrence.rule_from_infra_config(Path(args.infra_config)), None,
-                        "postmortem.toml") if args.infra_config else None)
-    card.org = scorecard.org_metrics(st, until, Path(args.precision) if args.precision else None,
-                                     Path(args.rollbacks) if args.rollbacks else None, rule)
     for message in st.skipped.values():
         print(f"qqresults: warning: {message}", file=sys.stderr)
     if args.json:
@@ -262,10 +262,10 @@ def _or_default(load, default, what: str):
 
 
 def _config_warning(message: str) -> None:
-    """A ::warning:: annotation on the run, and a line in $QQ_CONFIG_WARNINGS (when set), which
+    """A ::warning:: annotation on the run (on stderr), and a line in $QQ_CONFIG_WARNINGS (when set), which
     the card lists (scorecard --config-warnings), so a fallback is never silent."""
     line = " ".join(message.split())[:300]
-    print(f"::warning::{line}")
+    print(f"::warning::{line}", file=sys.stderr)   # never stdout: the card is written there
     path = os.environ.get("QQ_CONFIG_WARNINGS")
     if path:
         with open(path, "a", encoding="utf-8") as f:

@@ -150,3 +150,21 @@ def test_a_bad_config_leaves_the_built_in_rule_for_the_scorecard_job(tmp_path, c
     assert cli.main(["recurrence", "--store", str(tmp_path / "store"), "--infra-config", str(root)]) == 0
     assert "using the built-in values" in capsys.readouterr().err
     assert cli.main(["scorecard", "--store", str(tmp_path / "store"), "--infra-config", str(root)]) == 0
+
+
+def test_a_bad_config_leaves_the_json_card_parsing(tmp_path, capsys, monkeypatch):
+    # Audit T1: the workflow writes stdout into scorecard.json, so a warning must not go there.
+    import json
+    root = tmp_path / "ic"
+    (root / "config").mkdir(parents=True)
+    (root / "config" / "postmortem.toml").write_text("[recurrence\n")
+    (root / "config" / "flakes.toml").write_text("[exoneration\n")
+    (tmp_path / "store").mkdir()
+    monkeypatch.setenv("QQ_CONFIG_WARNINGS", str(tmp_path / "w.txt"))
+    capsys.readouterr()
+    assert cli.main(["scorecard", "--store", str(tmp_path / "store"), "--infra-config", str(root),
+                     "--json", "--config-warnings", str(tmp_path / "w.txt")]) == 0
+    out = capsys.readouterr()
+    card = json.loads(out.out)
+    assert "::warning::" in out.err and "::warning::" not in out.out
+    assert any("using the built-in values" in w for w in card["config_warnings"])

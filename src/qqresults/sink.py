@@ -88,8 +88,10 @@ def sink(run: Run, patterns: list[str], root: Path, out: Path, rerun_cmd: str = 
             except SinkError as e:   # fail the verdict, never lose the run's results
                 base_q, unread = quarantine.Quarantine(), str(e)
             q = quarantine.only_landed(q, base_q)
-            if unread:
-                q.problems = q.problems + [unread]
+            if unread and (root / quarantine_file).is_file() and not v.passed:
+                q.problems = q.problems + [unread]   # a failing test the base's list might cover
+            elif unread:
+                v = _with_note(v, f"quarantine: {unread}; no entry applies")
         elif run.kind != "postsubmit":
             # Not a post-submit run on main and no base known: nothing tells which entries landed.
             q = quarantine.Quarantine(problems=q.problems)
@@ -102,7 +104,8 @@ def sink(run: Run, patterns: list[str], root: Path, out: Path, rerun_cmd: str = 
 
 def _base_quarantine(root: Path, base: str, rel: str, today: dt.date, policy: Policy):
     """The quarantine list as the base commit has it (none when it has no such file). A base that
-    cannot be read fails the sink: without it, no entry could be trusted."""
+    cannot be read raises: the caller applies no entry, and fails the verdict only when the change
+    has a list and a failing test."""
     import subprocess
     def have() -> bool:
         return subprocess.run(["git", "-C", str(root), "cat-file", "-e", f"{base}^{{commit}}"],

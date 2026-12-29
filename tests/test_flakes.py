@@ -243,5 +243,5 @@ def test_flakes_write_warns_when_a_repo_has_no_post_submit_run(tmp_path, monkeyp
     monkeypatch.setenv("QQ_CONFIG_WARNINGS", str(w))
     FileStore(tmp_path / "store")
     assert cli.main(["flakes", "write", "--store", str(tmp_path / "store"), "--repo", "o/x"]) == 0
-    assert "::warning::o/x: no post-submit run in 14 days" in capsys.readouterr().out
+    assert "::warning::o/x: no post-submit run in 14 days" in capsys.readouterr().err
     assert "new-test check is off" in w.read_text()

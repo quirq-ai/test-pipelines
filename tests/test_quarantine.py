@@ -188,3 +188,19 @@ def test_a_passing_verdict_does_not_keep_a_stale_unexpected_count():
                 reason="1 unexpected test(s); a note")
     out = quarantine.apply(v, quarantine.parse(entry(), TODAY), TODAY)
     assert out.passed and out.reason == "a note"
+
+
+def test_an_unreadable_base_does_not_fail_a_change_with_nothing_to_quarantine(tmp_path):
+    # Audit T6: no list, or no failing test, means the base's list could change nothing.
+    (tmp_path / "r.xml").write_text('<testsuite name="s"><testcase classname="t" name="a"/></testsuite>')
+    _git(tmp_path, "init", "-q")
+    run = Run.from_dict({"id": "local/demo/1", "repo": "o/demo", "commit": "a" * 40, "kind": "gate",
+                         "finished_at": "2026-12-28T10:00:00Z"})
+    _, b = sink.sink(run, ["r.xml"], tmp_path, tmp_path / "out", quarantine_file="infra/quarantine.toml",
+                     today=TODAY, base_commit="f" * 40)
+    assert b.verdict.passed and "not in the checkout" in b.verdict.reason
+    (tmp_path / "infra").mkdir()
+    (tmp_path / "infra" / "quarantine.toml").write_text(entry())
+    _, b = sink.sink(run, ["r.xml"], tmp_path, tmp_path / "out2", quarantine_file="infra/quarantine.toml",
+                     today=TODAY, base_commit="f" * 40)
+    assert b.verdict.passed

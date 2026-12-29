@@ -103,7 +103,7 @@ def test_collect_keeps_the_built_in_list_when_the_config_does_not_read(tmp_path,
                  "--infra-config", str(root)]) == 0
     out = capsys.readouterr()
     assert called and "using the built-in values" in out.err
-    assert "::warning::postmortem.toml [labels]" in out.out
+    assert "::warning::postmortem.toml [labels]" in out.err
     assert failures.PUBLIC_LABELS == failures.DEFAULT_LABELS
 
 
