@@ -9,8 +9,7 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: write            # push to the results branch of this repo only
-  actions: read              # list and download workflow artifacts
+  contents: read             # each job asks for more below
 concurrency:
   group: scorecard           # one writer to the results branch at a time
   cancel-in-progress: false
@@ -18,6 +17,11 @@ jobs:
   scorecard:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: write        # push to the results branch of this repo only
+      actions: read          # list and download workflow artifacts
+    env:
+      QQ_CONFIG_WARNINGS: ${{ github.workspace }}/.qq/config-warnings.txt   # infra-config fallbacks, for the card
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
@@ -32,6 +36,16 @@ jobs:
           else
             git worktree add --orphan -b results .qq/store
           fi
+      # infra-config, public and read only, read as data (tomllib; its code never runs here): the
+      # public labels collect keeps (postmortem.toml [labels]), the known-flake thresholds
+      # (flakes.toml [exoneration]) and the recurrence rule. A file that does not read leaves the
+      # built-in values, with a ::warning:: and a line on the card (QQ_CONFIG_WARNINGS); collect
+      # then holds back failure records until the labels read.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/infra-config
+          path: .qq/infra-config
+          persist-credentials: false
       # Write-once (README, "The results store"): no commit on the branch ever edited or deleted
       # a record, only added one. Checked on a blob-less clone of its whole history (trees only).
       # A failure does not stop collecting (artifacts expire), and new records are still saved
@@ -41,6 +55,7 @@ jobs:
       - name: the store has only ever added records
         id: history
         continue-on-error: true
+        timeout-minutes: 10
         run: |
           rc=0; git ls-remote --exit-code origin refs/heads/results >/dev/null || rc=$?
           if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then echo "::error::ls-remote failed (exit $rc)"; exit 1; fi
@@ -65,29 +80,57 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REPORT: ${{ runner.temp }}/collect-report.jsonl
         run: |
-          qqresults collect --store .qq/store --report "$REPORT" \
+          qqresults collect --store .qq/store --infra-config .qq/infra-config --report "$REPORT" \
             --repo quirq-ai/xo-space --repo quirq-ai/innernet
-          qqresults collect --store .qq/store --report "$REPORT" --repo quirq-ai/test-pipelines \
-            --workflow .github/workflows/presubmit.yml --workflow .github/workflows/failure-demo.yml
-          qqresults collect --store .qq/store --report "$REPORT" \
+          qqresults collect --store .qq/store --infra-config .qq/infra-config --report "$REPORT" \
+            --repo quirq-ai/test-pipelines --workflow .github/workflows/presubmit.yml --workflow .github/workflows/failure-demo.yml
+          qqresults collect --store .qq/store --infra-config .qq/infra-config --report "$REPORT" \
             --repo quirq-ai/perf --cross-repo quirq-ai/perf \
             --workflow .github/workflows/perf-publish.yml
-          qqresults collect --store .qq/store --report "$REPORT" \
+          qqresults collect --store .qq/store --infra-config .qq/infra-config --report "$REPORT" \
             --repo quirq-ai/test-pipelines --cross-repo quirq-ai/test-pipelines \
             --workflow .github/workflows/compat-publish.yml --artifact-prefix qq-compat-
+      # Each repo's flake history (V1-TST-02/03): flake rate per test in its gate and post-submit
+      # runs, which the sink reads to exonerate known flakes and to find new tests. Recomputed
+      # every time, so it lives under derived/, which the write-once check lets change.
+      - name: flake histories
+        if: always()
+        run: |
+          qqresults flakes write --store .qq/store --infra-config .qq/infra-config \
+            --repo quirq-ai/xo-space --repo quirq-ai/innernet --repo quirq-ai/test-pipelines
+      # Other writers' public files, read anonymously (no token): the gardener's revert precision
+      # (ledger summary/precision.json) and release's rollback times (release-state rollbacks/).
+      # A branch or file that is not there yet leaves its row "not measured".
+      - name: read revert precision and rollback times
+        if: always()
+        run: |
+          mkdir -p .qq/org
+          fetch() {   # fetch REPO BRANCH PATH: one path of a branch, shallow and blob-filtered
+            git clone --quiet --depth 1 --filter=blob:none --sparse --single-branch \
+              --branch "$2" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/$1" ".qq/org/$1" &&
+              git -C ".qq/org/$1" sparse-checkout set --no-cone "/$3"
+          } 2>&1
+          fetch gardener ledger summary/precision.json || echo "gardener ledger: not read"
+          fetch release release-state 'rollbacks/*' || echo "release-state rollbacks: not read"
       - name: compute the scorecard
         if: always()
         env:
           REPORT: ${{ runner.temp }}/collect-report.jsonl
           COLLECT: ${{ steps.collect.outcome }}
+          ORG: >-
+            --precision .qq/org/gardener/summary/precision.json --rollbacks .qq/org/release/rollbacks
+            --infra-config .qq/infra-config
         run: |
           # A collect step that failed before logging its later repos must not read as complete.
           [ "$COLLECT" = success ] || echo '{"repo": "(collect step)", "finished": false}' >> "$REPORT"
+          # Written beside and moved into place, so a failing run never leaves an empty card.
           qqresults scorecard --store .qq/store --days 7 --collect-report "$REPORT" \
-            --compat-skip .github/compat-skip.toml \
-            --repo quirq-ai/xo-space --repo quirq-ai/innernet > .qq/store/scorecard.md
+            --compat-skip .github/compat-skip.toml $ORG --config-warnings "$QQ_CONFIG_WARNINGS" \
+            --repo quirq-ai/xo-space --repo quirq-ai/innernet > "$RUNNER_TEMP/scorecard.md"
           qqresults scorecard --store .qq/store --days 7 --collect-report "$REPORT" --json \
-            --compat-skip .github/compat-skip.toml > .qq/store/scorecard.json
+            --compat-skip .github/compat-skip.toml $ORG --config-warnings "$QQ_CONFIG_WARNINGS" \
+            > "$RUNNER_TEMP/scorecard.json"
+          mv "$RUNNER_TEMP/scorecard.md" "$RUNNER_TEMP/scorecard.json" .qq/store/
           cat .qq/store/scorecard.md >> "$GITHUB_STEP_SUMMARY"
       - name: save the store
         if: always()      # keep what was collected even if a later step failed
@@ -109,3 +152,37 @@ jobs:
         run: |
           echo "::error::the results branch has a commit that edited or deleted a record (see the step 'the store has only ever added records')"
           exit 1
+
+  # Failure classes (V1-TST-04): a class seen twice in 14 days (infra-config postmortem.toml
+  # [recurrence]) opens or updates one qq-close-the-class issue in this repo. It reads the store
+  # the scorecard job just pushed and writes nothing but those issues.
+  recurrence:
+    needs: scorecard
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write          # the close-the-class issues in this repo only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.14"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/infra-config
+          path: .qq/infra-config
+          persist-credentials: false
+      - name: open the store (results branch)
+        run: |
+          git fetch --depth 1 origin +refs/heads/results:refs/remotes/origin/results
+          git worktree add --detach .qq/store refs/remotes/origin/results
+      - name: close-the-class items
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tools/bin/qqresults recurrence --store .qq/store --infra-config .qq/infra-config \
+            --file-issues "$GITHUB_REPOSITORY"

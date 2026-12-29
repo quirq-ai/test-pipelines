@@ -239,7 +239,7 @@ def not_appended(name_status: str, accepted: frozenset[str] = frozenset()) -> li
         path = next(tokens, "")
         if token == "A" or is_derived(path) or commit in accepted:
             continue
-        where = f"{commit[:12]}: " if commit else ""
+        where = f"{commit}: " if commit else ""
         bad.append(f"{where}{token[:1]} {path}")
     return bad
 

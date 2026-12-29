@@ -51,6 +51,8 @@ jobs:
       - run: python -m pytest -q -p no:cacheprovider --junitxml=.qq/out/junit/tests.xml
       # V0-TST-03 done-when: a planted failure that also fails on base does not block, and a
       # failure the change introduced does, decided by the sink after retry and base comparison.
+      # V1-TST-01's: a planted flaky test is quarantined with an issue and expiry, stops blocking,
+      # and fails CI once the date passes.
       - name: planted failure demo (retry, then compare with base)
         run: tools/planted_demo.sh "$RUNNER_TEMP/planted"
       # V0-TST-01 done-when: every gate run's test results are stored. This repo's own runs go

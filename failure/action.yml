@@ -57,6 +57,12 @@ inputs:
       that touches input handling.
     required: false
     default: "false"
+  infra-config:
+    description: >-
+      Path of an infra-config checkout whose postmortem.toml [labels] lists the stage, signal and
+      channel values that may be public (default: the list built into this version).
+    required: false
+    default: ""
   issue-repo:
     description: Where the issue goes (default this repository).
     required: false
@@ -90,6 +96,7 @@ runs:
         QQ_SECURITY: ${{ inputs.security }}
         QQ_PUBLIC_SUMMARY: ${{ inputs.public-summary }}
         QQ_ISSUE_REPO: ${{ inputs.issue-repo }}
+        QQ_INFRA_CONFIG: ${{ inputs.infra-config }}
       run: |
         set -euo pipefail
         python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || {
@@ -115,6 +122,7 @@ runs:
           summary=$(cat -- "$QQ_SUMMARY_FILE") || { echo "::error::qq failure record: cannot read summary-file"; exit 1; }
           [ -z "$summary" ] || args+=("--summary=$summary")
         fi
+        [ -z "$QQ_INFRA_CONFIG" ] || args+=(--infra-config "$QQ_INFRA_CONFIG")
         [ "$QQ_SECURITY" != "true" ] || args+=(--security)
         [ "$QQ_PUBLIC_SUMMARY" != "true" ] || args+=(--public-summary)
         dir="$RUNNER_TEMP/qq-failures"   # shared by every call in the job, so a repeat finds the record

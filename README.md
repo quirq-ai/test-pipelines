@@ -138,6 +138,25 @@ Error messages carry no URL query, so a signed storage URL never reaches the car
 collect missed are left out of that card only: a skip from an API error is retried by
 the next collect. Without `--collect-report` the card says nothing about collect, as before.
 
+### Across the org
+
+Three rows come from outside the store, each read from a public file another writer publishes,
+anonymously, and each "not measured" with the reason while that file is missing or does not
+read (never zero):
+
+- **Recurring failure classes**: the classes `qqresults recurrence` finds (below, V1-TST-04) in
+  its window; target 0.
+- **Revert precision** (V1-GAR-02): the gardener's `ledger` branch `summary/precision.json`
+  (`qq-gardener-precision/1`), confirmed reverts over judged ones (confirmed + wrong) for all
+  failure types (closed and expired reverts are listed beside it, never counted); not measured
+  until one revert is judged. `scorecard --precision FILE`.
+- **Rollback time** (V0-REL-02): release's `release-state` branch `rollbacks/*.json`
+  (`qq-rollback-time/1`), the newest drill's seconds against the 10-minute budget, with the
+  median of every rollback (drill, manual or soak) beside it; not measured until a drill runs.
+  `scorecard --rollbacks DIR`.
+
+The workflow reads both files with a shallow, sparse, blob-filtered clone of that one path.
+
 ### What collect trusts
 
 Any workflow run in a collected repo can upload an artifact, so `collect` takes who produced one
@@ -232,8 +251,11 @@ last step, so the `scorecard` writer turns red on the monitoring dashboard's Hea
 every later run stays red until the cause is dealt with. The history cannot be rewritten, so a
 person reviews the flagged commit (its id is in the step's output) and, if it was harmless (for
 example a mistaken edit that a later commit reverted), adds its full id to
-`.github/results-accepted.txt` with `#` and why, in a reviewed pull request. The check skips the
-commits listed there and no others; a malformed line fails the check.
+`.github/results-accepted.txt` with `#` and why, in a pull request a person reviews (by
+convention: no rule enforces a review of that file). The check skips the commits listed there and
+no others; a malformed line fails the check. It names each flagged commit by its full 40-character
+id, ready to copy. A commit that reverts a flagged edit edits the record again, so it is flagged
+too and needs its own line (a revert that only re-adds a deleted record is an addition).
 
 ## Retry, then compare with base (V0-TST-03)
 
@@ -336,6 +358,101 @@ a test or the code under it still block, including a Rust crate (real `cargo tes
 an `assert_eq!` with the change. No generated builder passes `rerun` yet (infra-config `generated/`), so the retry and base
 comparison run in this repo's CI, not yet in any product's gate.
 
+## Quarantine with expiry (V1-TST-01)
+
+A repo lists the tests it quarantines in `infra/quarantine.toml` (infra-config flakes.toml
+`[quarantine] file`), next to its manifest:
+
+```toml
+[[test]]
+id = "tests.test_x::test_y"                                   # as the sink stores it
+issue = "https://github.com/quirq-ai/xo-space/issues/12"      # needed (needs_issue)
+added = "2026-12-28"                                          # UTC dates
+expires = "2027-01-10"                                        # at most max_days (14) after added
+reason = "timing-dependent assertion"
+```
+
+Pass it to the sink with `quarantine: infra/quarantine.toml` (or `-` for flakes.toml's path). A
+listed test that fails is `QUARANTINED`: it does not fail the verdict, and the verdict counts
+it. It still runs and is still stored, so its flake rate keeps being measured. Every entry fails
+the run once its expiry date has passed, whether or not the test failed, until the test is fixed
+and the entry removed, or the quarantine is renewed with a new date (a reviewed change). An
+entry without an issue, with a bad date or held longer than `max_days`, a test listed twice, or
+a list that does not read fails the run too; no file is no quarantine. On a change (a pull
+request or merge-queue run, or with `--base`), only entries its base commit already has apply,
+with the base's issue and expiry: a change cannot quarantine the test it breaks, and an entry it
+adds or renews applies once it lands. Its own list's problems still fail it. A base commit that
+cannot be read applies no entry; it fails the verdict with the reason when the change has a list
+and a failing test, and is only noted otherwise. The run's results are still written and stored.
+A post-submit run on main uses the list as landed; any other run with no base known applies no
+entry, and the verdict says so. The issue link is checked by shape only (not that it exists or
+is open), so the repo's CODEOWNERS should own the file (flakes.toml `approval = "owner"`);
+xo-space, innernet and website have no CODEOWNERS file yet.
+
+```sh
+qqresults quarantine add --test 'tests.test_x::test_y' --issue <issue URL> --days 7   # an agent's quarantine
+qqresults quarantine check                                    # fails on an expired or malformed entry
+```
+
+CI proves the done-when in `tools/planted_demo.sh`: a planted flaky test blocks, is
+quarantined with `quarantine add`, stops blocking, and fails CI once the date passes.
+
+## Known flakes and new tests (V1-TST-02, V1-TST-03)
+
+The `scorecard` workflow writes each repo's flake history into the store, at
+`derived/flakes/<owner>/<repo>.json` (`qqresults flakes write`; schema `qq-flake-history/1`). It
+reads only the repo's post-submit runs on main in the last `window_days` (infra-config
+flakes.toml `[exoneration]`, 14): code that landed, never a pull request's presubmit nor a
+merge-queue run whose change may never land. Per test, a run is one job on one commit with all its
+attempts, and it is flaky when the test passed on a retry (FLAKY) or failed in one attempt and
+passed in another (KNOWN_FLAKY is flaky too; EXONERATED counts as a failure). A test is **known flaky** with
+at least `min_runs` (10) runs, `min_flaky_runs` (3) of them flaky and a flake rate of at least
+`min_flake_rate_pct` (5%). `qqresults flakes show --store DIR --repo OWNER/NAME` prints the flake
+rate per test.
+
+A builder passes that file to the sink as `history` (fetch it from
+`https://raw.githubusercontent.com/quirq-ai/test-pipelines/refs/heads/results/derived/flakes/<owner>/<repo>.json`):
+
+- A test the history calls known flaky that flaked with the change (failed, then passed on a
+  retry) is `KNOWN_FLAKY`: counted apart from other flakes, and it passes as FLAKY does
+  (flakes.toml `exonerate_known_flakes`). One that failed every run with the change still fails
+  it, with a note: a change that breaks a flaky test is still a break, and without retries
+  nothing is exonerated. A whole step reported as one test (`qq::<step>`, as an adapter without
+  per-test results reports it) is never known flaky. Quarantine (above) is the deliberate, dated
+  way to stop a test blocking.
+- With `rerun`, a test the history has never seen in a post-submit run is **new**, whatever its
+  result here, except one that only skipped (it did not run: a platform-only test, say), which is
+  neither rerun nor refused. One that failed any run so far, its retries included (so a FLAKY one too), is
+  `UNEXPECTED` at once; one that passed runs `new_test_runs` (5) more times before the change may
+  land, and one failure or missing result there makes it `UNEXPECTED` ("new test is flaky").
+  Over `max_new_tests` (50) new passing tests only the first are rerun, and the verdict says so.
+  A test whose id changes every run (a timestamp in a parameter) is always new. The extra runs
+  are stored with role `newtest`.
+- A missing, unreadable, foreign or stale (over 48 hours old) history exonerates nothing, and
+  the verdict says so; a missing one also finds no new tests. A history that knows no test (no
+  post-submit run in the window) finds no new tests either: the verdict says the new-test check
+  is off, and `flakes write` puts that on the card.
+
+The rerun command often reruns the whole suite, so a new test can run during the retries of
+another; those runs do not count towards its check. CI proves both done-whens in
+`tools/planted_demo.sh`.
+
+### Reading infra-config
+
+Every `--infra-config` reads infra-config's `config/flakes.toml` and `config/postmortem.toml` as
+data (Python's `tomllib`); nothing here imports or runs infra-config's code, since these
+commands run in jobs that hold a write token. infra-config's own CI checks the files against
+their schemas. In the `scorecard` workflow (collect, flake histories, the card, recurrence) a
+file that does not read leaves the built-in values, with a `::warning::` annotation (on stderr,
+since the card goes to stdout) and a line under "Warnings" on the card (the commands append it
+to `$QQ_CONFIG_WARNINGS`, which `scorecard --config-warnings` reads). While `postmortem.toml
+[labels]` does not read, `collect` stores results but holds back failure records: the store is
+write-once, so a record filtered with the wrong labels would stay wrong; they are collected once
+the labels read, as long as GitHub still keeps their artifacts (90 days by default). The card is
+written to a temporary file and moved into place, so a config problem never stops collecting
+results or blanks the card. The sink and `quarantine` stay strict: a config that does not read
+fails them.
+
 ## Failure records (V0-TST-04)
 
 Every held canary, canary rollback and auto-revert opens one write-once `Failure` record (plan
@@ -419,8 +536,13 @@ the store carry only:
   `soak`, `declare` (the canary pipeline's stages, plan §5.8), `presubmit`, `gate` or
   `postsubmit`; signal `health`, `canary-probe`, `canary-deploy`, `main-red-minutes`,
   `error-rate` or `session-drop` (infra-config `health.toml`); channel `canary`, `dev` or
-  `stable`. Any other label shows as `withheld`, however harmless it looks. TODO(suraj): read
-  the list from infra-config instead of keeping a copy;
+  `stable`. Any other label shows as `withheld`, however harmless it looks. The list is
+  infra-config's `postmortem.toml` `[labels]` when the caller passes an infra-config checkout
+  (`--infra-config`, the failure action's `infra-config` input; the scorecard's collect always
+  does), whose validator checks every channel and health signal is listed; each value must be a
+  short lower-case word that does not read as security, or the call fails. Without a checkout,
+  or while that file has no `[labels]`, the copy built into this version (above) stands. A label
+  an older list allowed and a newer one drops is withheld when the store collects it;
 - the subject, build digest, last good, first bad, run and every link (culprit, fix, covering
   test, operation, failure class, postmortem, issue) only when it is a commit (7 to 40 hex), a
   digest (`sha1:`, `sha256:` or `sha512:` with its full hex length), `owner/repo@<commit>` or
@@ -492,6 +614,33 @@ and the action does not read the store. TODO(expert): a durable mark the action 
 opening an issue. The `failure-demo` workflow proves the done-when against the real API
 with a planted held canary, then links and closes it with the `link` action.
 
+## Failure classes and recurrence (V1-TST-04)
+
+Every failure record has a class: `<kind>/<stage>/<signal>` from its public labels, with `-` for
+an empty one, so two held canaries that fired the same probe signal share a class. A
+`failure_class` link (`qqresults failure link <id> --failure-class NAME`) names the class instead,
+but the public store keeps a link value only when it is a commit, digest or URL of the org, so a
+class name is stored as `withheld` and the derived class stands. TODO(suraj): whether class names
+from a fixed list may be public, like the stage and signal labels.
+
+After every collect, the `scorecard` workflow's `recurrence` job (`qqresults recurrence`) looks
+for a class seen `same_class_count` times (2) within `window_days` (14), from infra-config
+postmortem.toml `[recurrence]`. Each opens one "close the class" work item: an issue labelled
+`qq-close-the-class` in this repo, found again by the marker its body starts with, listing the
+records and what closes it (`closed_by`: a new test, fuzz target or corpus entry, gate or health
+signal that lands and runs). A later occurrence updates the issue, and reopens it when it was
+closed before that record opened. Only the record kinds a postmortem trigger covers count (the
+`records` lists of the triggers whose postmortem is not just `track`, so not post-submit-red's
+red runs, two of which share a class whatever test failed; until infra-config has them, held
+canaries, rollbacks, auto-reverts and fuzz findings), never the planted demo record or a security
+record (never mirrored to a public issue). The issue carries
+record ids, kinds, repos and the class, all public already. The job has `issues: write` and
+`contents: read` only.
+
+The store holds only the records `collect` reads: today the repos the scorecard workflow lists,
+so failure records the release pipeline opens in its own repo are not in it yet, and their
+classes are not counted.
+
 ## The compatibility check
 
 Every public repo of the org should work with qq without being onboarded (no gate, rulesets,
@@ -546,8 +695,11 @@ column, never as the repo failing.
 - It never blocks a merge, is never a required check and opens no issues.
 - Only presubmit's capabilities run (`fetch`, `build`, `test`; `compat.CHECKED_CAPABILITIES`): a
   kind's interim `run`, `deploy` or `bench` command never runs in the check. A cancelled compat run
-  (its concurrency group gave way) publishes nothing, and the plan artifact is kept 14 days, so
-  re-running an older compat run's failed jobs still publishes.
+  publishes nothing when its plan job did not succeed (its concurrency group gave way before the
+  plan ran); one whose plan ran is published, a cancelled repo job as that repo's crash. The plan
+  artifact is kept 14 days, so a full re-run of an older compat run still publishes; re-running
+  only its failed jobs may not, since publish looks for that attempt's plan
+  (`compat-plan-<attempt>`), which only a full re-run uploads.
 - Known limits (test-pipelines #36): the card names the skip file's repos, not the archived ones
   the plan leaves out; the workflow names its toolchains (setup-python, setup-node), so a new
   toolchain such as Go needs a workflow edit; a repo `x`'s qq bundle and a repo named `x_qq` would
@@ -570,6 +722,10 @@ qqresults scorecard --store .qq/store --compat-skip .github/compat-skip.toml
 | V0-TST-02 | Results store v0 and scorecard v0 | #3 | merged |
 | V0-TST-03 | Verdict: retry, then compare with base | #4 | merged |
 | V0-TST-04 | Failure records with issue mirror | #6 | merged |
+| V1-TST-01 | Quarantine with expiry | | in review |
+| V1-TST-02 | Exoneration of known flakes | | in review |
+| V1-TST-03 | New-test flakiness check | | in review |
+| V1-TST-04 | Failure classes and recurrence | | in review |
 
 ## Working here
 

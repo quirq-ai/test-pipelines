@@ -20,6 +20,15 @@
     qqresults scorecard --store DIR [--days N] [--json] [--collect-report FILE] [--compat-skip FILE]
         Plan §8's metrics from the store; with --collect-report, says whether collect was complete.
         The compatibility check's latest verdicts form a table of their own.
+    qqresults flakes show|write --store DIR --repo OWNER/NAME [--infra-config DIR] [--all]
+        Flake rate per test in the repo's gate and post-submit runs (V1-TST-01); write puts the
+        history the sink's --history reads at derived/flakes/<owner>/<repo>.json (V1-TST-02/03).
+    qqresults recurrence --store DIR [--infra-config DIR] [--file-issues OWNER/NAME]
+        Failure classes seen same_class_count times in window_days (postmortem.toml
+        [recurrence]); --file-issues opens or updates one close-the-class issue each (V1-TST-04).
+    qqresults quarantine check|add [--file infra/quarantine.toml] [--test ID --issue URL --days N]
+        The repo's quarantine list (V1-TST-01): check fails on an expired or malformed entry;
+        add appends one, expiring in --days (at most flakes.toml max_days).
     qqresults check-store --store DIR [--against REF] [--staged] [--accept FILE]
         The store's git history (or the staged changes against REF) only adds records: anything
         but scorecard.md, scorecard.json and derived/ that is edited or deleted fails.
@@ -50,7 +59,7 @@ import re
 import sys
 from pathlib import Path
 
-from qqresults import __version__, backends, bundle, compat, failures, policy, scorecard, sink, store
+from qqresults import __version__, backends, bundle, compat, failures, flakes, policy, quarantine, recurrence, scorecard, sink, store
 from qqresults.errors import Error
 from qqresults.model import FailureKind, Run, RunKind
 
@@ -85,7 +94,12 @@ def cmd_sink(args) -> int:
         pol = dataclasses.replace(pol, compare_with_base=False)
     path, b = sink.sink(run, args.junit, Path(args.root).resolve(), Path(args.out),
                         rerun_cmd=args.rerun or "", policy=pol, base_commit=args.base or "",
-                        setup=args.setup or "", keep_raw=args.keep_raw_junit)
+                        setup=args.setup or "", keep_raw=args.keep_raw_junit,
+                        quarantine_file=(pol.quarantine_file if args.quarantine == "-"
+                                         else args.quarantine or ""),
+                        today=args.today,
+                        history=flakes.read(Path(args.history), run.repo, dt.datetime.now(dt.UTC))
+                        if args.history else None)
     v = b.verdict
     print(f"run {run.id} ({run.kind}): {len(b.results)} result(s) -> {path}")
     print(f"verdict: {'PASS' if v.passed else 'FAIL'} {v.counts} {v.reason}".rstrip())
@@ -130,10 +144,12 @@ def cmd_collect(args) -> int:
         _log_collect(args.report, {"repo": repo, "finished": False})
     for repo in args.repo:
         listed, refused = True, []
+        kw = {"prefixes": tuple(args.artifact_prefix)} if args.artifact_prefix else {}
+        if getattr(args, "hold_failures", False):
+            kw["prefixes"] = tuple(p for p in kw.get("prefixes", (gh.ARTIFACT_PREFIX, gh.FAILURE_PREFIX))
+                                   if p != gh.FAILURE_PREFIX)
         try:
-            new, old, errors = gh.collect(repo, st, token, trust=trust, refused=refused,
-                                          **({"prefixes": tuple(args.artifact_prefix)}
-                                             if args.artifact_prefix else {}))
+            new, old, errors = gh.collect(repo, st, token, trust=trust, refused=refused, **kw)
         except Error as e:   # one repo failing to list must not hide the others
             new, old, errors, listed = 0, 0, [f"{repo}: {e}"], False
         print(f"{repo}: {new} new, {old} already stored, {len(errors)} skipped, "
@@ -206,6 +222,16 @@ def cmd_scorecard(args) -> int:
                                compat.read_skip(Path(args.compat_skip)) if args.compat_skip else None)
     if args.collect_report:
         card.collect = scorecard.collect_status(Path(args.collect_report))
+    rule = (_or_default(lambda: recurrence.rule_from_infra_config(Path(args.infra_config)), None,
+                        "postmortem.toml") if args.infra_config else None)
+    card.org = scorecard.org_metrics(st, until, Path(args.precision) if args.precision else None,
+                                     Path(args.rollbacks) if args.rollbacks else None, rule)
+    if args.config_warnings:   # after the rule, so its own fallback is listed too
+        try:
+            card.config_warnings = list(dict.fromkeys(l for l in Path(args.config_warnings).read_text(
+                encoding="utf-8").splitlines() if l.strip()))
+        except FileNotFoundError:
+            pass
     for message in st.skipped.values():
         print(f"qqresults: warning: {message}", file=sys.stderr)
     if args.json:
@@ -213,6 +239,107 @@ def cmd_scorecard(args) -> int:
     else:
         print(scorecard.to_markdown(card), end="")
     return 0
+
+
+def _date(text: str) -> dt.date:
+    try:
+        return dt.date.fromisoformat(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a date like 2026-12-28: {text!r}") from None
+
+
+def _or_default(load, default, what: str):
+    """For the scorecard job's commands: an infra-config file that does not read leaves the
+    built-in values in place with a warning, so one bad config file never stops collecting or
+    blanks the card. The sink and quarantine commands stay strict."""
+    try:
+        return load()
+    except Error as e:
+        message = f"{what}: {e}; using the built-in values"
+        print(f"qqresults: warning: {message}", file=sys.stderr)
+        _config_warning(message)
+        return default
+
+
+def _config_warning(message: str) -> None:
+    """A ::warning:: annotation on the run (on stderr), and a line in $QQ_CONFIG_WARNINGS (when set), which
+    the card lists (scorecard --config-warnings), so a fallback is never silent."""
+    line = " ".join(message.split())[:300]
+    print(f"::warning::{line}", file=sys.stderr)   # never stdout: the card is written there
+    path = os.environ.get("QQ_CONFIG_WARNINGS")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
+
+def cmd_flakes(args) -> int:
+    pol = (_or_default(lambda: policy.from_infra_config(Path(args.infra_config)), policy.Policy(),
+                       "flakes.toml") if args.infra_config else policy.Policy())
+    st = store.open_store(args.store)
+    now = dt.datetime.now(dt.UTC)
+    for repo in args.repo:
+        h = flakes.history(st, repo, now, pol.thresholds)
+        if args.action == "write":
+            path = flakes.history_path(Path(args.store), repo)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(h, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            print(f"{repo}: {len(h['known_tests'])} tests, {len(h['known_flaky'])} known flaky -> {path}")
+            if not h["known_tests"]:
+                _config_warning(f"{repo}: no post-submit run in {pol.thresholds.window_days} days, "
+                                "so its flake history knows no test and the new-test check is off")
+            continue
+        since = (now - dt.timedelta(days=pol.thresholds.window_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        stats = flakes.per_test(st, repo, since, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        known = {f["test"] for f in h["known_flaky"]}
+        rows = sorted(stats.items(), key=lambda kv: (-kv[1].rate_pct, kv[0]))
+        print(f"{repo}: {len(stats)} tests in {pol.thresholds.window_days} days of post-submit "
+              f"runs; {len(known)} known flaky")
+        for t, x in rows:
+            if args.all or x.flaky or x.failed:
+                print(f"  {x.rate_pct:6.2f}%  {x.flaky:3}/{x.runs:<3} flaky  {x.failed:3} failed  "
+                      f"{t}{'  (known flaky)' if t in known else ''}")
+    for message in st.skipped.values():
+        print(f"qqresults: warning: {message}", file=sys.stderr)
+    return 0
+
+
+def cmd_recurrence(args) -> int:
+    rule = (_or_default(lambda: recurrence.rule_from_infra_config(Path(args.infra_config)),
+                        recurrence.Rule(), "postmortem.toml") if args.infra_config
+            else recurrence.Rule())
+    st = store.open_store(args.store)
+    found = recurrence.find(st.failures(), dt.datetime.now(dt.UTC), rule)
+    for rc in found:
+        print(f"{rc.cls}: {len(rc.records)} records in {rule.window_days} days: "
+              + ", ".join(s.record.id for s in rc.records))
+    if not found:
+        print(f"no failure class recurred ({rule.same_class_count} or more in {rule.window_days} days)")
+    if args.file_issues and found:
+        gh = backends.load("github")
+        for line in recurrence.file_items(found, args.file_issues, os.environ.get("GITHUB_TOKEN", ""),
+                                          rule, gh.api):
+            print(line)
+    for message in st.skipped.values():
+        print(f"qqresults: warning: {message}", file=sys.stderr)
+    return 0
+
+
+def cmd_quarantine(args) -> int:
+    pol = policy.from_infra_config(Path(args.infra_config)) if args.infra_config else policy.Policy()
+    today = args.today or dt.datetime.now(dt.UTC).date()
+    if args.action == "add":
+        if not (args.test and args.issue):
+            raise quarantine.QuarantineError("quarantine add needs --test and --issue")
+        e = quarantine.add(Path(args.file), args.test, args.issue, today,
+                           args.days or pol.quarantine_max_days, pol.quarantine_max_days, args.reason)
+        print(f"quarantined {e.id} until {e.expires} ({e.issue}) in {args.file}")
+        return 0
+    q = quarantine.load(Path(args.file), today, pol.quarantine_max_days, pol.quarantine_needs_issue)
+    for t, e in sorted(q.entries.items()):
+        print(f"{e.expires}  {t}  {e.issue}")
+    for p in q.problems:
+        print(f"qqresults: quarantine: {p}", file=sys.stderr)
+    return 1 if q.problems else 0
 
 
 def cmd_check_store(args) -> int:
@@ -420,9 +547,42 @@ def build_parser() -> argparse.ArgumentParser:
                    help="also keep each <testcase> element, <system-out>/<system-err> included "
                         "(up to 16,000 characters), in the bundle: it is published permanently "
                         "in the artifact and the write-once results store")
+    s.add_argument("--quarantine", metavar="FILE",
+                   help="the repo's quarantine list, relative to --root (`-`: flakes.toml's "
+                        "[quarantine] file, by default infra/quarantine.toml); no file, no quarantine")
+    s.add_argument("--history", metavar="FILE",
+                   help="the repo's flake history (the store's derived/flakes/<owner>/<repo>.json): "
+                        "known-flaky failures are KNOWN_FLAKY, and with --rerun new tests are rerun")
+    s.add_argument("--today", type=_date, help=argparse.SUPPRESS)
     s.add_argument("--github-output", default=os.environ.get("GITHUB_OUTPUT"),
                    help=argparse.SUPPRESS)
     s.set_defaults(func=cmd_sink)
+
+    fl = sub.add_parser("flakes", help="flake rate per test, and the history the sink reads")
+    fl.add_argument("action", choices=["show", "write"])
+    fl.add_argument("--store", required=True)
+    fl.add_argument("--repo", action="append", required=True, metavar="OWNER/NAME")
+    fl.add_argument("--infra-config", metavar="PATH", help="[exoneration] thresholds from flakes.toml")
+    fl.add_argument("--all", action="store_true", help="show: every test, not only the flaky ones")
+    fl.set_defaults(func=cmd_flakes)
+
+    rc = sub.add_parser("recurrence", help="failure classes seen twice: close-the-class items")
+    rc.add_argument("--store", required=True)
+    rc.add_argument("--infra-config", metavar="PATH", help="[recurrence] and triggers from postmortem.toml")
+    rc.add_argument("--file-issues", metavar="OWNER/NAME",
+                    help="open or update one qq-close-the-class issue per class there (GITHUB_TOKEN)")
+    rc.set_defaults(func=cmd_recurrence)
+
+    qa = sub.add_parser("quarantine", help="the repo's quarantine list (V1-TST-01)")
+    qa.add_argument("action", choices=["check", "add"])
+    qa.add_argument("--file", default="infra/quarantine.toml")
+    qa.add_argument("--infra-config", metavar="PATH", help="max_days and needs_issue from flakes.toml")
+    qa.add_argument("--test", help="add: the test id, as the sink stores it")
+    qa.add_argument("--issue", help="add: the GitHub issue that tracks the flake")
+    qa.add_argument("--days", type=int, help="add: days until it expires (default: max_days)")
+    qa.add_argument("--reason", default="", help="add: one line on why")
+    qa.add_argument("--today", type=_date, help=argparse.SUPPRESS)
+    qa.set_defaults(func=cmd_quarantine)
 
     sh = sub.add_parser("show", help="print a bundle's verdict")
     sh.add_argument("bundle")
@@ -452,6 +612,9 @@ def build_parser() -> argparse.ArgumentParser:
     co.add_argument("--report", metavar="FILE",
                     help="append what was collected and skipped, per repo, as JSON lines, for "
                          "scorecard --collect-report")
+    co.add_argument("--infra-config", metavar="PATH",
+                    help="the public stage, signal and channel labels from this infra-config "
+                         "checkout's postmortem.toml [labels] (default: the built-in list)")
     co.set_defaults(func=cmd_collect)
 
     q = sub.add_parser("query", help="read the results store")
@@ -491,6 +654,15 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--compat-skip", metavar="FILE",
                     help="the compatibility check's skip list (.github/compat-skip.toml): the "
                          "Compatibility table names the repos it leaves out, and why")
+    sc.add_argument("--config-warnings", metavar="FILE",
+                    help="lines the run's commands wrote when an infra-config file did not read "
+                         "($QQ_CONFIG_WARNINGS); the card lists them")
+    sc.add_argument("--precision", metavar="FILE",
+                    help="the gardener ledger's summary/precision.json (missing: not measured)")
+    sc.add_argument("--rollbacks", metavar="DIR",
+                    help="release-state's rollbacks/ folder (missing or empty: not measured)")
+    sc.add_argument("--infra-config", metavar="PATH",
+                    help="[recurrence] and triggers from postmortem.toml")
     sc.set_defaults(func=cmd_scorecard)
 
     cp = sub.add_parser("compat", help="the compatibility check (compat.yml)")
@@ -532,6 +704,9 @@ def build_parser() -> argparse.ArgumentParser:
     for name in failures.VALUE_LINKS:
         if name != "operation":
             fa.add_argument("--" + name.replace("_", "-"), dest=name, help="link")
+    fa.add_argument("--infra-config", metavar="PATH",
+                    help="the public stage, signal and channel labels from this infra-config "
+                         "checkout's postmortem.toml [labels] (default: the built-in list)")
     fa.add_argument("--mirror", metavar="OWNER/NAME",
                     help="mirror to one labelled issue in this repo (GITHUB_TOKEN, issues: write)")
     fa.add_argument("--github-output", default=os.environ.get("GITHUB_OUTPUT"),
@@ -561,6 +736,20 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"compat {args.action} needs " + ", ".join(
                 "--" + m.replace("_", "-") for m in missing))
     try:
+        if args.command == "failure" and args.infra_config:
+            failures.use_labels(failures.labels_from_infra_config(Path(args.infra_config)))
+        elif args.command == "collect" and args.infra_config:
+            try:
+                failures.use_labels(failures.labels_from_infra_config(Path(args.infra_config)))
+            except Error as e:
+                # The store is write-once: a record stored with the wrong labels stays wrong. Hold
+                # back failure records (not results) until the labels read; the artifacts wait.
+                failures.use_labels(None)
+                args.hold_failures = True
+                print(f"qqresults: warning: postmortem.toml [labels]: {e}; using the built-in "
+                      "values and holding back failure records", file=sys.stderr)
+                _config_warning(f"postmortem.toml [labels]: {e}; failure records are not "
+                                "collected until it reads")
         return args.func(args)
     except Error as e:
         print(f"qqresults: {e}", file=sys.stderr)

@@ -343,5 +343,33 @@ def test_every_not_measured_row_names_a_plan_item_or_says_there_is_none():
                 or waiting_on == "TODO(suraj): no item yet"), name
     rows = {name: w for name, _, w in scorecard.NOT_MEASURED}
     assert rows["Pinned and mirrored deps"].startswith("V0-SYN-03")
-    assert rows["Rollback time"].startswith("V0-REL-02")
+    assert "Rollback time" not in rows   # measured from release rollbacks/ (org_metrics)
     assert rows["Reproducibility"].startswith("V1-TCH-01")
+
+
+def test_a_known_flaky_run_counts_toward_the_flake_rate(tmp_path):
+    # Audit R5: KNOWN_FLAKY passed on a retry, like FLAKY.
+    from qqresults import bundle
+    from qqresults.model import CaseVerdict, Result, Run, Verdict
+    st = FileStore(tmp_path)
+    run = Run(id="github/quirq-ai/xo-space/78/1/presubmit", repo="quirq-ai/xo-space", kind="postsubmit",
+              commit="c2", backend="github", attempt=1, finished_at="2026-10-04T10:00:00Z",
+              job_status="success")
+    rs = [Result(run_id=run.id, test_id="t::a", status="PASS", expected=True)]
+    v = Verdict(run_id=run.id, passed=True, counts={"KNOWN_FLAKY": 1},
+                tests=[CaseVerdict("t::a", "KNOWN_FLAKY", "known flaky")])
+    st.put(bundle.Bundle(run, rs, v))
+    card = scorecard.compute(st, SINCE, UNTIL)
+    assert metric(card, "quirq-ai/xo-space", "Flake rate").value == 100.0
+
+
+def test_config_warnings_go_on_the_card(tmp_path, capsys):
+    # Audit R2: a fallback to the built-in values is said on the card, not only in a log.
+    w = tmp_path / "warnings.txt"
+    w.write_text("postmortem.toml [labels]: did not read | bad; failure records are not collected\n")
+    assert cli.main(["scorecard", "--store", str(tmp_path / "s"), "--config-warnings", str(w)]) == 0
+    out = capsys.readouterr().out
+    assert "**Warnings:**" in out and "- postmortem.toml [labels]: did not read / bad" in out
+    assert cli.main(["scorecard", "--store", str(tmp_path / "s"),
+                     "--config-warnings", str(tmp_path / "none.txt")]) == 0
+    assert "Warnings" not in capsys.readouterr().out
