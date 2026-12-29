@@ -1,12 +1,16 @@
 # quirq infra scorecard v0
 
-Window 2026-12-21T23:00:19Z to 2026-12-28T23:00:19Z, generated 2026-12-28T23:00:19Z from the results store.
+Window 2026-12-22T01:11:32Z to 2026-12-29T01:11:32Z, generated 2026-12-29T01:11:32Z from the results store.
 
 ## Collect incomplete
 
 The collect before this card did not read everything, so the runs it missed are not counted below and this card is partial. A skip from an API error, such as a rate limit, is retried by the next collect.
 
-- quirq-ai/test-pipelines: 47 artifact(s) skipped: `quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-37206450387-1: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '1cbbf5ea9efe329b135b7d00940e1460e03e3585' on 'fix-b1-origin'`; `quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-37206496558-1: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '24bd915e336de0b960ba5458d029b0246899cf7e' on 'fix-b1-origin'`; `quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-37206870507-1: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '05124c14695406fdd07afa1736a1a23ab2192305' on 'fix-b1-origin'`; `quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-37206915339-1: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'e5fd7c22ed6691913c78a5391bff54acc6392d86' on 'fix-b1-origin'`; `quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-37206957041-1-ff7c9462: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '24710656d757dacb0075a6e0c5999e278f6f1d95' on 'fix-b2-security'`; and 42 more
+- quirq-ai/test-pipelines: 57 artifact(s) skipped: `quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-37206450387-1: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '1cbbf5ea9efe329b135b7d00940e1460e03e3585' on 'fix-b1-origin'`; `quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-37206496558-1: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '24bd915e336de0b960ba5458d029b0246899cf7e' on 'fix-b1-origin'`; `quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-37206870507-1: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '05124c14695406fdd07afa1736a1a23ab2192305' on 'fix-b1-origin'`; `quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-37206915339-1: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'e5fd7c22ed6691913c78a5391bff54acc6392d86' on 'fix-b1-origin'`; `quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-37206957041-1-ff7c9462: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '24710656d757dacb0075a6e0c5999e278f6f1d95' on 'fix-b2-security'`; and 52 more
+
+**Warnings:**
+
+- quirq-ai/innernet: no post-submit run in 14 days, so its flake history knows no test and the new-test check is off
 
 ## quirq-ai/innernet
 
@@ -25,13 +29,13 @@ The collect before this card did not read everything, so the runs it missed are 
 
 | Metric | Value | Target | Detail |
 |---|---|---|---|
-| Gate time-to-green | not measured | P1: p50 under 15 min, p90 under 30 min | 2 green run(s) without a queue time; waiting on V0-GAT-04 records queue-entry time on gate runs |
-| Main-red time | 0 min/week | under 60 min/week | 1 post-submit commits |
-| Flake rate | 0 % | under 1% | 0 of 6 runs passed only on retry |
-| Gate runs passed | 100 % | measured | 2 of 2 gate runs passed |
-| Post-submit runs passed | 100 % | measured | 1 of 1 postsubmit runs passed |
-| Presubmit runs passed | 100 % | measured | 3 of 3 presubmit runs passed |
-| Runs with no test results | 0 runs | 0 | of 6 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
+| Gate time-to-green | not measured | P1: p50 under 15 min, p90 under 30 min | 3 green run(s) without a queue time; waiting on V0-GAT-04 records queue-entry time on gate runs |
+| Main-red time | 0 min/week | under 60 min/week | 2 post-submit commits |
+| Flake rate | 0 % | under 1% | 0 of 13 runs passed only on retry |
+| Gate runs passed | 100 % | measured | 3 of 3 gate runs passed |
+| Post-submit runs passed | 100 % | measured | 2 of 2 postsubmit runs passed |
+| Presubmit runs passed | 100 % | measured | 8 of 8 presubmit runs passed |
+| Runs with no test results | 0 runs | 0 | of 13 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
 | Failures fully recorded | not measured | 100% | waiting on held canary, rollback, auto-revert or fuzz records in the window (none opened) |
 
 ## quirq-ai/xo-space
@@ -39,13 +43,21 @@ The collect before this card did not read everything, so the runs it missed are 
 | Metric | Value | Target | Detail |
 |---|---|---|---|
 | Gate time-to-green | 13.1 min | P1: p50 under 15 min, p90 under 30 min | p50 13.1 / p90 14.4 over 4 green gate runs |
-| Main-red time | 641.3 min/week | under 60 min/week | 4 post-submit commits; main is red now |
+| Main-red time | 772.5 min/week | under 60 min/week | 4 post-submit commits; main is red now |
 | Flake rate | 5 % | under 1% | 1 of 20 runs passed only on retry |
 | Gate runs passed | 100 % | measured | 4 of 4 gate runs passed |
 | Post-submit runs passed | 75 % | measured | 3 of 4 postsubmit runs passed |
 | Presubmit runs passed | 84.6 % | measured | 11 of 13 presubmit runs passed (1 cancelled or unknown not counted) |
 | Runs with no test results | 0 runs | 0 | of 22 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
 | Failures fully recorded | not measured | 100% | waiting on held canary, rollback, auto-revert or fuzz records in the window (none opened) |
+
+## Across the org
+
+| Metric | Value | Target | Detail |
+|---|---|---|---|
+| Recurring failure classes | 0 | 0 | 2+ records in 14 days; none |
+| Revert precision | not measured | at least 90% | no summary/precision.json on the gardener's ledger branch yet; waiting on V1-GAR-02 revert precision (gardener ledger summary/precision.json) |
+| Rollback time | not measured | under 10 min (drill) | no rollback recorded yet; waiting on V0-REL-02 channel rollback drill (release rollbacks/ records) |
 
 ## Compatibility (qq without onboarding)
 
@@ -67,12 +79,9 @@ Not checked: .github (the org profile and community files; changed only through 
 | Reproducibility | 100% of deterministic targets | V1-TCH-01 reproducibility check |
 | Pinned and mirrored deps | 100% | V0-SYN-03 pin check and V1-SYN-01 mirroring policy |
 | Release cadence | canary daily | V0-REL-03 daily canary |
-| Rollback time | under 10 min | V0-REL-02 channel rollback and its drill |
 | Unattended canary days | 14 in a row by P5 | V0-REL-03 daily canary |
 | Canary hold or rollback time | under 15 min | V0-REL-03 daily canary and V1-REL-01 soak with health signals |
 | Postmortem action items closed | at least 90% | TODO(suraj): no item yet |
-| Open recurring failure classes | 0 | V1-TST-04 failure classes and recurrence |
 | Fuzz finding turnaround | under 24 h | V1-REC-03 and V1-REC-04 fuzzing |
 | Intervention rate | falling every month | TODO(suraj): no item yet |
-| Revert precision | at least 90% | V1-GAR-02 revert precision tracking |
 | CI cost per landed change | measured against the V0-ORG-04 ceiling | V0-ORG-04 compute ceiling and billing data |

@@ -71,12 +71,22 @@
           "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-52379579807-1-efaabb24: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '8b9c0f08ad62359e2ce46101a94651bb498ad523' on 'claude/project-thread-d1up7v'",
           "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-52379579807-1-3f9ff9e8: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '8b9c0f08ad62359e2ce46101a94651bb498ad523' on 'claude/project-thread-d1up7v'",
           "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-52392816241-1-ca614518: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'c0cd60b997a5369edbd44869d75628f3b615fd52' on 'claude/project-thread-d1up7v'",
-          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-52392816241-1-f83d48fe: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'c0cd60b997a5369edbd44869d75628f3b615fd52' on 'claude/project-thread-d1up7v'"
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-52392816241-1-f83d48fe: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'c0cd60b997a5369edbd44869d75628f3b615fd52' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-52404436286-1-22a5f2b1: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'be7a5b8709a7c10f15bf51c13a9ad062a7c34e3a' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-52404436286-1-f52a3fb4: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of 'be7a5b8709a7c10f15bf51c13a9ad062a7c34e3a' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-52408445003-1-8f65e9c5: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '091f126690fcd55769fc368ac8ecf86c6b3a966f' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-52408445003-1-7b3950f0: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '091f126690fcd55769fc368ac8ecf86c6b3a966f' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-52412457468-1-07a6d5f4: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '28486d85bdc08c9481b9c96b710a8ea121331494' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-52412457468-1-f790413e: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '28486d85bdc08c9481b9c96b710a8ea121331494' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-52412572425-1-9dc1186b: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '76a61508c9b0cc5683c08f320fb957231f3b0427' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-52412572425-1-31a51ebd: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '76a61508c9b0cc5683c08f320fb957231f3b0427' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-52413471446-1-182924b9: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '5a1d6e68ddaadc56a9f7384181217bb782fe7b80' on 'claude/project-thread-d1up7v'",
+          "quirq-ai/test-pipelines artifact qq-failure-canary-held-aefebec4c11f668b-link-52413471446-1-cd03099f: failure records are taken only from push, schedule, workflow_dispatch runs of a commit on the default branch, not a pull_request run of '5a1d6e68ddaadc56a9f7384181217bb782fe7b80' on 'claude/project-thread-d1up7v'"
         ],
         "refused": 0,
         "refused_reasons": [],
         "repo": "quirq-ai/test-pipelines",
-        "skipped": 47
+        "skipped": 57
       },
       {
         "finished": true,
@@ -106,7 +116,10 @@
       }
     ]
   },
-  "generated_at": "2026-12-28T23:00:19Z",
+  "config_warnings": [
+    "quirq-ai/innernet: no post-submit run in 14 days, so its flake history knows no test and the new-test check is off"
+  ],
+  "generated_at": "2026-12-29T01:11:32Z",
   "not_measured": [
     {
       "detail": "",
@@ -183,15 +196,6 @@
     {
       "detail": "",
       "extra": {},
-      "name": "Rollback time",
-      "target": "under 10 min",
-      "unit": "",
-      "value": null,
-      "waiting_on": "V0-REL-02 channel rollback and its drill"
-    },
-    {
-      "detail": "",
-      "extra": {},
       "name": "Unattended canary days",
       "target": "14 in a row by P5",
       "unit": "",
@@ -219,15 +223,6 @@
     {
       "detail": "",
       "extra": {},
-      "name": "Open recurring failure classes",
-      "target": "0",
-      "unit": "",
-      "value": null,
-      "waiting_on": "V1-TST-04 failure classes and recurrence"
-    },
-    {
-      "detail": "",
-      "extra": {},
       "name": "Fuzz finding turnaround",
       "target": "under 24 h",
       "unit": "",
@@ -246,15 +241,6 @@
     {
       "detail": "",
       "extra": {},
-      "name": "Revert precision",
-      "target": "at least 90%",
-      "unit": "",
-      "value": null,
-      "waiting_on": "V1-GAR-02 revert precision tracking"
-    },
-    {
-      "detail": "",
-      "extra": {},
       "name": "CI cost per landed change",
       "target": "measured against the V0-ORG-04 ceiling",
       "unit": "",
@@ -262,10 +248,39 @@
       "waiting_on": "V0-ORG-04 compute ceiling and billing data"
     }
   ],
+  "org": [
+    {
+      "detail": "2+ records in 14 days; none",
+      "extra": {},
+      "name": "Recurring failure classes",
+      "target": "0",
+      "unit": "",
+      "value": 0,
+      "waiting_on": ""
+    },
+    {
+      "detail": "no summary/precision.json on the gardener's ledger branch yet",
+      "extra": {},
+      "name": "Revert precision",
+      "target": "at least 90%",
+      "unit": "%",
+      "value": null,
+      "waiting_on": "V1-GAR-02 revert precision (gardener ledger summary/precision.json)"
+    },
+    {
+      "detail": "no rollback recorded yet",
+      "extra": {},
+      "name": "Rollback time",
+      "target": "under 10 min (drill)",
+      "unit": "s",
+      "value": null,
+      "waiting_on": "V0-REL-02 channel rollback drill (release rollbacks/ records)"
+    }
+  ],
   "repos": {
     "quirq-ai/test-pipelines": [
       {
-        "detail": "2 green run(s) without a queue time",
+        "detail": "3 green run(s) without a queue time",
         "extra": {},
         "name": "Gate time-to-green",
         "target": "P1: p50 under 15 min, p90 under 30 min",
@@ -274,7 +289,7 @@
         "waiting_on": "V0-GAT-04 records queue-entry time on gate runs"
       },
       {
-        "detail": "1 post-submit commits",
+        "detail": "2 post-submit commits",
         "extra": {},
         "name": "Main-red time",
         "target": "under 60 min/week",
@@ -283,7 +298,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "0 of 6 runs passed only on retry",
+        "detail": "0 of 13 runs passed only on retry",
         "extra": {},
         "name": "Flake rate",
         "target": "under 1%",
@@ -292,7 +307,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "2 of 2 gate runs passed",
+        "detail": "3 of 3 gate runs passed",
         "extra": {},
         "name": "Gate runs passed",
         "target": "measured",
@@ -301,7 +316,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "1 of 1 postsubmit runs passed",
+        "detail": "2 of 2 postsubmit runs passed",
         "extra": {},
         "name": "Post-submit runs passed",
         "target": "measured",
@@ -310,7 +325,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "3 of 3 presubmit runs passed",
+        "detail": "8 of 8 presubmit runs passed",
         "extra": {},
         "name": "Presubmit runs passed",
         "target": "measured",
@@ -319,7 +334,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "of 6 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
+        "detail": "of 13 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
         "extra": {},
         "name": "Runs with no test results",
         "target": "0",
@@ -356,7 +371,7 @@
         "name": "Main-red time",
         "target": "under 60 min/week",
         "unit": "min/week",
-        "value": 641.3,
+        "value": 772.5,
         "waiting_on": ""
       },
       {
@@ -415,7 +430,7 @@
       }
     ]
   },
-  "since": "2026-12-21T23:00:19Z",
+  "since": "2026-12-22T01:11:32Z",
   "skipped": 0,
-  "until": "2026-12-28T23:00:19Z"
+  "until": "2026-12-29T01:11:32Z"
 }

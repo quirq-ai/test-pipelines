@@ -1,0 +1,13 @@
+{
+ "generated_at": "2026-12-29T01:11:30Z",
+ "known_flaky": [],
+ "known_tests": [],
+ "repo": "quirq-ai/innernet",
+ "schema": "qq-flake-history/1",
+ "thresholds": {
+  "min_flake_rate_pct": 5.0,
+  "min_flaky_runs": 3,
+  "min_runs": 10
+ },
+ "window_days": 14
+}
