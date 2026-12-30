@@ -887,7 +887,7 @@
   "config_warnings": [
     "quirq-ai/innernet: no post-submit run in 14 days, so its flake history knows no test and the new-test check is off"
   ],
-  "generated_at": "2026-12-29T20:09:46Z",
+  "generated_at": "2026-12-30T06:49:17Z",
   "not_measured": [
     {
       "detail": "",
@@ -1139,7 +1139,7 @@
         "name": "Main-red time",
         "target": "under 60 min/week",
         "unit": "min/week",
-        "value": 1910.7,
+        "value": 2550.3,
         "waiting_on": ""
       },
       {
@@ -1198,7 +1198,7 @@
       }
     ]
   },
-  "since": "2026-12-22T20:09:46Z",
+  "since": "2026-12-23T06:49:17Z",
   "skipped": 0,
-  "until": "2026-12-29T20:09:46Z"
+  "until": "2026-12-30T06:49:17Z"
 }

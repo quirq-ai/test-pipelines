@@ -1,6 +1,6 @@
 # quirq infra scorecard v0
 
-Window 2026-12-22T20:09:45Z to 2026-12-29T20:09:45Z, generated 2026-12-29T20:09:45Z from the results store.
+Window 2026-12-23T06:49:17Z to 2026-12-30T06:49:17Z, generated 2026-12-30T06:49:17Z from the results store.
 
 ## Collect incomplete
 
@@ -43,7 +43,7 @@ The collect before this card did not read everything, so the runs it missed are 
 | Metric | Value | Target | Detail |
 |---|---|---|---|
 | Gate time-to-green | 12.1 min | P1: p50 under 15 min, p90 under 30 min | p50 12.1 / p90 14.0 over 3 green gate runs |
-| Main-red time | 1910.7 min/week | under 60 min/week | 3 post-submit commits; main is red now |
+| Main-red time | 2550.3 min/week | under 60 min/week | 3 post-submit commits; main is red now |
 | Flake rate | 6.25 % | under 1% | 1 of 16 runs passed only on retry |
 | Gate runs passed | 100 % | measured | 3 of 3 gate runs passed |
 | Post-submit runs passed | 66.7 % | measured | 2 of 3 postsubmit runs passed |
