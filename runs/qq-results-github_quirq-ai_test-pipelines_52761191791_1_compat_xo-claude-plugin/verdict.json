@@ -1,0 +1,1 @@
+{"counts":{"EXPECTED":4,"UNEXPECTED":1},"inputs":[],"passed":false,"reason":"1 unexpected test(s)","run_id":"github/quirq-ai/test-pipelines/52761191791/1/compat/xo-claude-plugin","schema":"quirq-results/1","tests":[{"reason":"","status":"UNEXPECTED","test_id":"compat::manifest present"}]}

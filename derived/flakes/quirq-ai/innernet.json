@@ -1,7 +1,9 @@
 {
- "generated_at": "2026-12-30T06:49:16Z",
+ "generated_at": "2026-12-30T19:43:44Z",
  "known_flaky": [],
- "known_tests": [],
+ "known_tests": [
+  "qq::test (node-app)"
+ ],
  "repo": "quirq-ai/innernet",
  "schema": "qq-flake-history/1",
  "thresholds": {

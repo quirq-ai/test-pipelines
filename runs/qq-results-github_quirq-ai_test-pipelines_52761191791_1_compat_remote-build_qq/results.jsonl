@@ -1,0 +1,2 @@
+{"duration_s":null,"expected":false,"file":"","message":"","metrics":{},"raw":"","run_id":"github/quirq-ai/test-pipelines/52761191791/1/compat/remote-build/qq","schema":"quirq-results/1","source":"","status":"FAIL","test_id":"qq::build"}
+{"duration_s":null,"expected":true,"file":"","message":"","metrics":{},"raw":"","run_id":"github/quirq-ai/test-pipelines/52761191791/1/compat/remote-build/qq","schema":"quirq-results/1","source":"","status":"SKIP","test_id":"qq::test"}
