@@ -100,7 +100,7 @@
     ]
   },
   "compat": {
-    "checked_at": "2026-12-31T13:56:02Z",
+    "checked_at": "2027-01-01T14:22:43Z",
     "compatible": 17,
     "not_in_latest": [],
     "qq_passes": 4,
@@ -111,12 +111,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:29:28Z",
+        "finished_at": "2027-01-01T13:57:46Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/agent-skills",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093813"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488621"
       },
       {
         "branch": "main",
@@ -124,12 +124,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:29:30Z",
+        "finished_at": "2027-01-01T13:57:44Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/book",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093844"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488665"
       },
       {
         "branch": "main",
@@ -137,12 +137,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:29:29Z",
+        "finished_at": "2027-01-01T13:57:52Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/chat",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093857"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488612"
       },
       {
         "branch": "main",
@@ -150,12 +150,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:29:26Z",
+        "finished_at": "2027-01-01T13:57:54Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/claude-code",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093803"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488682"
       },
       {
         "branch": "main",
@@ -163,12 +163,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:29:55Z",
+        "finished_at": "2027-01-01T13:58:11Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/cli-console",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093889"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488650"
       },
       {
         "branch": "main",
@@ -176,12 +176,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:29:54Z",
+        "finished_at": "2027-01-01T13:58:14Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/control",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093841"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488632"
       },
       {
         "branch": "main",
@@ -189,12 +189,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:31:20Z",
+        "finished_at": "2027-01-01T13:59:34Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "passes",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/docs",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093849"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488663"
       },
       {
         "branch": "main",
@@ -202,12 +202,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:29:53Z",
+        "finished_at": "2027-01-01T13:58:12Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/environment",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093790"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488659"
       },
       {
         "branch": "main",
@@ -215,12 +215,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest valid",
-        "finished_at": "2026-12-31T13:30:10Z",
+        "finished_at": "2027-01-01T13:58:35Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/euler",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093855"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488644"
       },
       {
         "branch": "main",
@@ -228,12 +228,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:30:24Z",
+        "finished_at": "2027-01-01T13:58:37Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/experiments",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093815"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488660"
       },
       {
         "branch": "main",
@@ -241,12 +241,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:30:17Z",
+        "finished_at": "2027-01-01T13:58:36Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/fabric-chat",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093909"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488710"
       },
       {
         "branch": "main",
@@ -254,12 +254,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:30:33Z",
+        "finished_at": "2027-01-01T13:59:01Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/fabric-chat-node",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093833"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488729"
       },
       {
         "branch": "main",
@@ -267,12 +267,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:30:50Z",
+        "finished_at": "2027-01-01T13:59:05Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/galileo",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014094003"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488678"
       },
       {
         "branch": "main",
@@ -280,12 +280,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:30:47Z",
+        "finished_at": "2027-01-01T13:58:56Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/gardener",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014093765"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581488654"
       },
       {
         "branch": "main",
@@ -293,12 +293,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:30:52Z",
+        "finished_at": "2027-01-01T13:59:18Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/gate",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014096362"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581490185"
       },
       {
         "branch": "main",
@@ -306,12 +306,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:31:11Z",
+        "finished_at": "2027-01-01T13:59:29Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/github-activity",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014096328"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581490395"
       },
       {
         "branch": "main",
@@ -319,12 +319,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:31:07Z",
+        "finished_at": "2027-01-01T13:59:25Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/heartwood",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014096404"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581490320"
       },
       {
         "branch": "main",
@@ -332,12 +332,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:31:16Z",
+        "finished_at": "2027-01-01T13:59:45Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/hub",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014096380"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581490384"
       },
       {
         "branch": "main",
@@ -345,12 +345,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:31:34Z",
+        "finished_at": "2027-01-01T13:59:47Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/infra-config",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014096405"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581490378"
       },
       {
         "branch": "main",
@@ -358,12 +358,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:32:22Z",
+        "finished_at": "2027-01-01T14:00:41Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "passes",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/innernet",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014096403"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581490358"
       },
       {
         "branch": "main",
@@ -371,12 +371,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:31:49Z",
+        "finished_at": "2027-01-01T14:00:08Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/installer",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014096415"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581490309"
       },
       {
         "branch": "main",
@@ -384,12 +384,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:31:42Z",
+        "finished_at": "2027-01-01T14:00:03Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/instants",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014096436"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581490350"
       },
       {
         "branch": "main",
@@ -397,12 +397,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:31:59Z",
+        "finished_at": "2027-01-01T14:00:07Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/lan",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014096495"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581490464"
       },
       {
         "branch": "main",
@@ -410,12 +410,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:32:08Z",
+        "finished_at": "2027-01-01T14:00:32Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/launchpad",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014096615"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581490545"
       },
       {
         "branch": "claude/project-thread-152nwx",
@@ -423,12 +423,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:32:14Z",
+        "finished_at": "2027-01-01T14:00:23Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/library",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014098247"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581491417"
       },
       {
         "branch": "main",
@@ -436,12 +436,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:32:34Z",
+        "finished_at": "2027-01-01T14:00:34Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/liftoff",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014098506"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581491623"
       },
       {
         "branch": "main",
@@ -449,12 +449,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:32:25Z",
+        "finished_at": "2027-01-01T14:00:51Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/llm-benchmark-dashboard",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014098575"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581491815"
       },
       {
         "branch": "main",
@@ -462,12 +462,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:32:38Z",
+        "finished_at": "2027-01-01T14:00:55Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/marketing",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014098703"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581491804"
       },
       {
         "branch": "main",
@@ -475,12 +475,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:32:45Z",
+        "finished_at": "2027-01-01T14:01:00Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/minutes",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014098728"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581491808"
       },
       {
         "branch": "main",
@@ -488,12 +488,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:33:58Z",
+        "finished_at": "2027-01-01T14:02:25Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "passes",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/monitoring",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014098674"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581491774"
       },
       {
         "branch": "main",
@@ -501,12 +501,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:33:20Z",
+        "finished_at": "2027-01-01T14:01:32Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/perf",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014098618"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581491802"
       },
       {
         "branch": "main",
@@ -514,12 +514,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:34:23Z",
+        "finished_at": "2027-01-01T14:02:42Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/project-films",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014098636"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581491779"
       },
       {
         "branch": "main",
@@ -527,12 +527,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:34:48Z",
+        "finished_at": "2027-01-01T14:02:40Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/qq",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014098786"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581491918"
       },
       {
         "branch": "main",
@@ -540,12 +540,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:33:52Z",
+        "finished_at": "2027-01-01T14:01:54Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/quirq",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014098798"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581492070"
       },
       {
         "branch": "main",
@@ -553,12 +553,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:34:15Z",
+        "finished_at": "2027-01-01T14:02:18Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/quirq-orbit",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014100365"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581492933"
       },
       {
         "branch": "main",
@@ -566,12 +566,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:34:17Z",
+        "finished_at": "2027-01-01T14:02:42Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/quirq_ai",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014100603"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581493093"
       },
       {
         "branch": "quirq",
@@ -579,12 +579,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:34:41Z",
+        "finished_at": "2027-01-01T14:02:54Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/quirqy",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014100737"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581493236"
       },
       {
         "branch": "main",
@@ -592,12 +592,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:34:40Z",
+        "finished_at": "2027-01-01T14:03:03Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/quitter",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014100842"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581493400"
       },
       {
         "branch": "main",
@@ -605,12 +605,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:36:30Z",
+        "finished_at": "2027-01-01T14:04:53Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/recipes",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014100909"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581493367"
       },
       {
         "branch": "main",
@@ -618,12 +618,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:35:02Z",
+        "finished_at": "2027-01-01T14:03:06Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/release",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014100906"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581493395"
       },
       {
         "branch": "main",
@@ -631,12 +631,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:35:23Z",
+        "finished_at": "2027-01-01T14:03:35Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/remote-build",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014100899"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581493407"
       },
       {
         "branch": "main",
@@ -644,12 +644,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:35:22Z",
+        "finished_at": "2027-01-01T14:03:38Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/research",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014100987"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581493397"
       },
       {
         "branch": "main",
@@ -657,12 +657,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:35:48Z",
+        "finished_at": "2027-01-01T14:03:40Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/rollers",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014100924"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581493566"
       },
       {
         "branch": "main",
@@ -670,12 +670,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:35:41Z",
+        "finished_at": "2027-01-01T14:03:56Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/setup",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014101029"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581493597"
       },
       {
         "branch": "main",
@@ -683,12 +683,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:35:45Z",
+        "finished_at": "2027-01-01T14:04:01Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/space-hub",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014102278"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581494760"
       },
       {
         "branch": "main",
@@ -696,12 +696,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:36:32Z",
+        "finished_at": "2027-01-01T14:04:17Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/sync",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014102349"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581494837"
       },
       {
         "branch": "main",
@@ -709,12 +709,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:36:39Z",
+        "finished_at": "2027-01-01T14:04:51Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/test-pipelines",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014102613"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581494948"
       },
       {
         "branch": "main",
@@ -722,12 +722,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:36:47Z",
+        "finished_at": "2027-01-01T14:04:48Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "passes",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/toolchains",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014102852"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581495143"
       },
       {
         "branch": "main",
@@ -735,12 +735,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:36:49Z",
+        "finished_at": "2027-01-01T14:04:40Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/ui",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014102783"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581495111"
       },
       {
         "branch": "main",
@@ -748,12 +748,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:36:59Z",
+        "finished_at": "2027-01-01T14:04:59Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/vangogh",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014102989"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581495170"
       },
       {
         "branch": "main",
@@ -761,12 +761,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:37:07Z",
+        "finished_at": "2027-01-01T14:05:04Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/vercel-activity",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014103001"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581495116"
       },
       {
         "branch": "main",
@@ -774,25 +774,25 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:40:08Z",
+        "finished_at": "2027-01-01T14:07:37Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/website",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014103002"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581495147"
       },
       {
         "branch": "main",
-        "commit": "fca898dd464b78b4248b7ae7b46249850aded360",
+        "commit": "0b30882738c802769ec87576c6e1c216d466153b",
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:37:22Z",
+        "finished_at": "2027-01-01T14:05:30Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/wiki",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014103170"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581495302"
       },
       {
         "branch": "main",
@@ -800,12 +800,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:39:22Z",
+        "finished_at": "2027-01-01T14:07:22Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "build fails",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/xo",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014103096"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581495447"
       },
       {
         "branch": "main",
@@ -813,12 +813,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:37:27Z",
+        "finished_at": "2027-01-01T14:05:33Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/xo-claude-plugin",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014104238"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581496357"
       },
       {
         "branch": "main",
@@ -826,12 +826,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:37:42Z",
+        "finished_at": "2027-01-01T14:05:50Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/xo-cowork-api",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014104425"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581496473"
       },
       {
         "branch": "main",
@@ -839,12 +839,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:37:49Z",
+        "finished_at": "2027-01-01T14:05:57Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/xo-landing",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014104588"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581496578"
       },
       {
         "branch": "main",
@@ -852,12 +852,12 @@
         "compatible": false,
         "detail": "",
         "failed_at": "manifest present",
-        "finished_at": "2026-12-31T13:38:00Z",
+        "finished_at": "2027-01-01T14:06:10Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "not reached",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/xo-plugins",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014104950"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581496732"
       },
       {
         "branch": "main",
@@ -865,12 +865,12 @@
         "compatible": true,
         "detail": "",
         "failed_at": "",
-        "finished_at": "2026-12-31T13:56:02Z",
+        "finished_at": "2027-01-01T14:22:43Z",
         "infra_config": "753f677bb044c9214b3bd1b96c4f79c7513591de",
         "qq": "test timed out",
         "qq_commit": "qq@73baea32c3b18115b655ef67b72242b6690f8954",
         "repo": "quirq-ai/xo-space",
-        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/52973194511/job/164014105041"
+        "url": "https://github.com/quirq-ai/test-pipelines/actions/runs/53148274147/job/164581496937"
       }
     ],
     "skipped": [
@@ -885,7 +885,7 @@
     ]
   },
   "config_warnings": [],
-  "generated_at": "2027-01-01T07:14:54Z",
+  "generated_at": "2027-01-01T20:02:54Z",
   "not_measured": [
     {
       "detail": "",
@@ -1197,19 +1197,19 @@
     ],
     "quirq-ai/xo-space": [
       {
-        "detail": "p50 12.8 / p90 14.1 over 5 green gate runs; 1 green run(s) without a queue time",
+        "detail": "p50 12.3 / p90 13.3 over 4 green gate runs; 1 green run(s) without a queue time",
         "extra": {
-          "p50": 12.8,
-          "p90": 14.1
+          "p50": 12.3,
+          "p90": 13.3
         },
         "name": "Gate time-to-green",
         "target": "P1: p50 under 15 min, p90 under 30 min",
         "unit": "min",
-        "value": 12.8,
+        "value": 12.3,
         "waiting_on": ""
       },
       {
-        "detail": "4 post-submit commits",
+        "detail": "3 post-submit commits",
         "extra": {},
         "name": "Main-red time",
         "target": "under 60 min/week",
@@ -1218,16 +1218,16 @@
         "waiting_on": ""
       },
       {
-        "detail": "1 of 18 runs passed only on retry",
+        "detail": "1 of 16 runs passed only on retry",
         "extra": {},
         "name": "Flake rate",
         "target": "under 1%",
         "unit": "%",
-        "value": 5.56,
+        "value": 6.25,
         "waiting_on": ""
       },
       {
-        "detail": "6 of 6 gate runs passed",
+        "detail": "5 of 5 gate runs passed",
         "extra": {},
         "name": "Gate runs passed",
         "target": "measured",
@@ -1236,12 +1236,12 @@
         "waiting_on": ""
       },
       {
-        "detail": "3 of 4 postsubmit runs passed",
+        "detail": "2 of 3 postsubmit runs passed",
         "extra": {},
         "name": "Post-submit runs passed",
         "target": "measured",
         "unit": "%",
-        "value": 75.0,
+        "value": 66.7,
         "waiting_on": ""
       },
       {
@@ -1254,7 +1254,7 @@
         "waiting_on": ""
       },
       {
-        "detail": "of 20 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
+        "detail": "of 18 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red",
         "extra": {},
         "name": "Runs with no test results",
         "target": "0",
@@ -1273,7 +1273,7 @@
       }
     ]
   },
-  "since": "2026-12-25T07:14:54Z",
+  "since": "2026-12-25T20:02:54Z",
   "skipped": 0,
-  "until": "2027-01-01T07:14:54Z"
+  "until": "2027-01-01T20:02:54Z"
 }

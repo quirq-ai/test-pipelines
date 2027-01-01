@@ -1,6 +1,6 @@
 # quirq infra scorecard v0
 
-Window 2026-12-25T07:14:54Z to 2027-01-01T07:14:54Z, generated 2027-01-01T07:14:54Z from the results store.
+Window 2026-12-25T20:02:53Z to 2027-01-01T20:02:53Z, generated 2027-01-01T20:02:53Z from the results store.
 
 ## Collect incomplete
 
@@ -38,13 +38,13 @@ The collect before this card did not read everything, so the runs it missed are 
 
 | Metric | Value | Target | Detail |
 |---|---|---|---|
-| Gate time-to-green | 12.8 min | P1: p50 under 15 min, p90 under 30 min | p50 12.8 / p90 14.1 over 5 green gate runs; 1 green run(s) without a queue time |
-| Main-red time | 3270.6 min/week | under 60 min/week | 4 post-submit commits |
-| Flake rate | 5.56 % | under 1% | 1 of 18 runs passed only on retry |
-| Gate runs passed | 100 % | measured | 6 of 6 gate runs passed |
-| Post-submit runs passed | 75 % | measured | 3 of 4 postsubmit runs passed |
+| Gate time-to-green | 12.3 min | P1: p50 under 15 min, p90 under 30 min | p50 12.3 / p90 13.3 over 4 green gate runs; 1 green run(s) without a queue time |
+| Main-red time | 3270.6 min/week | under 60 min/week | 3 post-submit commits |
+| Flake rate | 6.25 % | under 1% | 1 of 16 runs passed only on retry |
+| Gate runs passed | 100 % | measured | 5 of 5 gate runs passed |
+| Post-submit runs passed | 66.7 % | measured | 2 of 3 postsubmit runs passed |
 | Presubmit runs passed | 88.9 % | measured | 8 of 9 presubmit runs passed (1 cancelled or unknown not counted) |
-| Runs with no test results | 0 runs | 0 | of 20 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
+| Runs with no test results | 0 runs | 0 | of 18 presubmit, gate and post-submit runs; a repo with no test reports (only a typecheck, say) shows up here, not as red |
 | Failures fully recorded | not measured | 100% | waiting on held canary, rollback, auto-revert or fuzz records in the window (none opened) |
 
 ## Across the org
@@ -59,69 +59,69 @@ The collect before this card did not read everything, so the runs it missed are 
 
 Each public repo's default branch, from the daily compat check (compat.yml). Compatible: its manifest validates against infra-config's kinds, `qq sync` works and its kinds' commands pass. qq build and test is qq's own path through recipes: a failure there is a gap in qq, not in the repo.
 
-The latest check finished 2026-12-31T13:56:02Z. 17 of 59 repos compatible; 4 pass qq build and test.
+The latest check finished 2027-01-01T14:22:43Z. 17 of 59 repos compatible; 4 pass qq build and test.
 
 | Repo | Commit | Compatible | Failed at | qq build and test | Checked |
 |---|---|---|---|---|---|
-| quirq-ai/agent-skills | 4e2b006 | no | manifest present | not reached | 2026-12-31T13:29:28Z |
-| quirq-ai/book | 87b87d5 | no | manifest present | not reached | 2026-12-31T13:29:30Z |
-| quirq-ai/chat | f571c66 | no | manifest present | not reached | 2026-12-31T13:29:29Z |
-| quirq-ai/claude-code | 2b7fda8 | no | manifest present | not reached | 2026-12-31T13:29:26Z |
-| quirq-ai/cli-console | ea700a6 | no | manifest present | not reached | 2026-12-31T13:29:55Z |
-| quirq-ai/control | dcc15fc | no | manifest present | not reached | 2026-12-31T13:29:54Z |
-| quirq-ai/docs | 78a1ac0 | yes |  | passes | 2026-12-31T13:31:20Z |
-| quirq-ai/environment | 094ed6e | no | manifest present | not reached | 2026-12-31T13:29:53Z |
-| quirq-ai/euler | 30e24dc | no | manifest valid | not reached | 2026-12-31T13:30:10Z |
-| quirq-ai/experiments | bdf665c | no | manifest present | not reached | 2026-12-31T13:30:24Z |
-| quirq-ai/fabric-chat | f73414b | no | manifest present | not reached | 2026-12-31T13:30:17Z |
-| quirq-ai/fabric-chat-node | bde14c3 | no | manifest present | not reached | 2026-12-31T13:30:33Z |
-| quirq-ai/galileo | 10b5507 | no | manifest present | not reached | 2026-12-31T13:30:50Z |
-| quirq-ai/gardener | 43241fe | no | manifest present | not reached | 2026-12-31T13:30:47Z |
-| quirq-ai/gate | 320e38b | no | manifest present | not reached | 2026-12-31T13:30:52Z |
-| quirq-ai/github-activity | d4a8271 | no | manifest present | not reached | 2026-12-31T13:31:11Z |
-| quirq-ai/heartwood | a99be46 | no | manifest present | not reached | 2026-12-31T13:31:07Z |
-| quirq-ai/hub | 37485d1 | no | manifest present | not reached | 2026-12-31T13:31:16Z |
-| quirq-ai/infra-config | 753f677 | no | manifest present | not reached | 2026-12-31T13:31:34Z |
-| quirq-ai/innernet | 95ff9d3 | yes |  | passes | 2026-12-31T13:32:22Z |
-| quirq-ai/installer | d7087aa | yes |  | build fails | 2026-12-31T13:31:49Z |
-| quirq-ai/instants | 6900082 | no | manifest present | not reached | 2026-12-31T13:31:42Z |
-| quirq-ai/lan | a11929c | no | manifest present | not reached | 2026-12-31T13:31:59Z |
-| quirq-ai/launchpad | cfbb2f1 | no | manifest present | not reached | 2026-12-31T13:32:08Z |
-| quirq-ai/library | 4e0cce2 | yes |  | build fails | 2026-12-31T13:32:14Z |
-| quirq-ai/liftoff | 4f2c068 | no | manifest present | not reached | 2026-12-31T13:32:34Z |
-| quirq-ai/llm-benchmark-dashboard | e425ba2 | no | manifest present | not reached | 2026-12-31T13:32:25Z |
-| quirq-ai/marketing | 189a217 | no | manifest present | not reached | 2026-12-31T13:32:38Z |
-| quirq-ai/minutes | 06be6ec | no | manifest present | not reached | 2026-12-31T13:32:45Z |
-| quirq-ai/monitoring | 8f14f4a | yes |  | passes | 2026-12-31T13:33:58Z |
-| quirq-ai/perf | 25204c7 | yes |  | build fails | 2026-12-31T13:33:20Z |
-| quirq-ai/project-films | 1e16521 | no | manifest present | not reached | 2026-12-31T13:34:23Z |
-| quirq-ai/qq | 73baea3 | yes |  | build fails | 2026-12-31T13:34:48Z |
-| quirq-ai/quirq | 876b598 | no | manifest present | not reached | 2026-12-31T13:33:52Z |
-| quirq-ai/quirq-orbit | 5f4464c | no | manifest present | not reached | 2026-12-31T13:34:15Z |
-| quirq-ai/quirq_ai | 13c26af | no | manifest present | not reached | 2026-12-31T13:34:17Z |
-| quirq-ai/quirqy | 4aa401f | no | manifest present | not reached | 2026-12-31T13:34:41Z |
-| quirq-ai/quitter | f4ac9ca | no | manifest present | not reached | 2026-12-31T13:34:40Z |
-| quirq-ai/recipes | 772456d | yes |  | build fails | 2026-12-31T13:36:30Z |
-| quirq-ai/release | 94c9d9b | no | manifest present | not reached | 2026-12-31T13:35:02Z |
-| quirq-ai/remote-build | cfb38ac | yes |  | build fails | 2026-12-31T13:35:23Z |
-| quirq-ai/research | f7991fc | no | manifest present | not reached | 2026-12-31T13:35:22Z |
-| quirq-ai/rollers | 53482fb | yes |  | build fails | 2026-12-31T13:35:48Z |
-| quirq-ai/setup | ef23f28 | no | manifest present | not reached | 2026-12-31T13:35:41Z |
-| quirq-ai/space-hub | 5466b4a | no | manifest present | not reached | 2026-12-31T13:35:45Z |
-| quirq-ai/sync | c896926 | yes |  | build fails | 2026-12-31T13:36:32Z |
-| quirq-ai/test-pipelines | e1ec337 | yes |  | build fails | 2026-12-31T13:36:39Z |
-| quirq-ai/toolchains | 5176a8b | yes |  | passes | 2026-12-31T13:36:47Z |
-| quirq-ai/ui | 2834d85 | no | manifest present | not reached | 2026-12-31T13:36:49Z |
-| quirq-ai/vangogh | ee7e4fb | no | manifest present | not reached | 2026-12-31T13:36:59Z |
-| quirq-ai/vercel-activity | 89336e0 | no | manifest present | not reached | 2026-12-31T13:37:07Z |
-| quirq-ai/website | cd8a147 | yes |  | build fails | 2026-12-31T13:40:08Z |
-| quirq-ai/wiki | fca898d | yes |  | build fails | 2026-12-31T13:37:22Z |
-| quirq-ai/xo | 5e57b2c | yes |  | build fails | 2026-12-31T13:39:22Z |
-| quirq-ai/xo-claude-plugin | 1264272 | no | manifest present | not reached | 2026-12-31T13:37:27Z |
-| quirq-ai/xo-cowork-api | 70d288d | no | manifest present | not reached | 2026-12-31T13:37:42Z |
-| quirq-ai/xo-landing | bbaedc4 | no | manifest present | not reached | 2026-12-31T13:37:49Z |
-| quirq-ai/xo-plugins | 16fff07 | no | manifest present | not reached | 2026-12-31T13:38:00Z |
-| quirq-ai/xo-space | 1f4be05 | yes |  | test timed out | 2026-12-31T13:56:02Z |
+| quirq-ai/agent-skills | 4e2b006 | no | manifest present | not reached | 2027-01-01T13:57:46Z |
+| quirq-ai/book | 87b87d5 | no | manifest present | not reached | 2027-01-01T13:57:44Z |
+| quirq-ai/chat | f571c66 | no | manifest present | not reached | 2027-01-01T13:57:52Z |
+| quirq-ai/claude-code | 2b7fda8 | no | manifest present | not reached | 2027-01-01T13:57:54Z |
+| quirq-ai/cli-console | ea700a6 | no | manifest present | not reached | 2027-01-01T13:58:11Z |
+| quirq-ai/control | dcc15fc | no | manifest present | not reached | 2027-01-01T13:58:14Z |
+| quirq-ai/docs | 78a1ac0 | yes |  | passes | 2027-01-01T13:59:34Z |
+| quirq-ai/environment | 094ed6e | no | manifest present | not reached | 2027-01-01T13:58:12Z |
+| quirq-ai/euler | 30e24dc | no | manifest valid | not reached | 2027-01-01T13:58:35Z |
+| quirq-ai/experiments | bdf665c | no | manifest present | not reached | 2027-01-01T13:58:37Z |
+| quirq-ai/fabric-chat | f73414b | no | manifest present | not reached | 2027-01-01T13:58:36Z |
+| quirq-ai/fabric-chat-node | bde14c3 | no | manifest present | not reached | 2027-01-01T13:59:01Z |
+| quirq-ai/galileo | 10b5507 | no | manifest present | not reached | 2027-01-01T13:59:05Z |
+| quirq-ai/gardener | 43241fe | no | manifest present | not reached | 2027-01-01T13:58:56Z |
+| quirq-ai/gate | 320e38b | no | manifest present | not reached | 2027-01-01T13:59:18Z |
+| quirq-ai/github-activity | d4a8271 | no | manifest present | not reached | 2027-01-01T13:59:29Z |
+| quirq-ai/heartwood | a99be46 | no | manifest present | not reached | 2027-01-01T13:59:25Z |
+| quirq-ai/hub | 37485d1 | no | manifest present | not reached | 2027-01-01T13:59:45Z |
+| quirq-ai/infra-config | 753f677 | no | manifest present | not reached | 2027-01-01T13:59:47Z |
+| quirq-ai/innernet | 95ff9d3 | yes |  | passes | 2027-01-01T14:00:41Z |
+| quirq-ai/installer | d7087aa | yes |  | build fails | 2027-01-01T14:00:08Z |
+| quirq-ai/instants | 6900082 | no | manifest present | not reached | 2027-01-01T14:00:03Z |
+| quirq-ai/lan | a11929c | no | manifest present | not reached | 2027-01-01T14:00:07Z |
+| quirq-ai/launchpad | cfbb2f1 | no | manifest present | not reached | 2027-01-01T14:00:32Z |
+| quirq-ai/library | 4e0cce2 | yes |  | build fails | 2027-01-01T14:00:23Z |
+| quirq-ai/liftoff | 4f2c068 | no | manifest present | not reached | 2027-01-01T14:00:34Z |
+| quirq-ai/llm-benchmark-dashboard | e425ba2 | no | manifest present | not reached | 2027-01-01T14:00:51Z |
+| quirq-ai/marketing | 189a217 | no | manifest present | not reached | 2027-01-01T14:00:55Z |
+| quirq-ai/minutes | 06be6ec | no | manifest present | not reached | 2027-01-01T14:01:00Z |
+| quirq-ai/monitoring | 8f14f4a | yes |  | passes | 2027-01-01T14:02:25Z |
+| quirq-ai/perf | 25204c7 | yes |  | build fails | 2027-01-01T14:01:32Z |
+| quirq-ai/project-films | 1e16521 | no | manifest present | not reached | 2027-01-01T14:02:42Z |
+| quirq-ai/qq | 73baea3 | yes |  | build fails | 2027-01-01T14:02:40Z |
+| quirq-ai/quirq | 876b598 | no | manifest present | not reached | 2027-01-01T14:01:54Z |
+| quirq-ai/quirq-orbit | 5f4464c | no | manifest present | not reached | 2027-01-01T14:02:18Z |
+| quirq-ai/quirq_ai | 13c26af | no | manifest present | not reached | 2027-01-01T14:02:42Z |
+| quirq-ai/quirqy | 4aa401f | no | manifest present | not reached | 2027-01-01T14:02:54Z |
+| quirq-ai/quitter | f4ac9ca | no | manifest present | not reached | 2027-01-01T14:03:03Z |
+| quirq-ai/recipes | 772456d | yes |  | build fails | 2027-01-01T14:04:53Z |
+| quirq-ai/release | 94c9d9b | no | manifest present | not reached | 2027-01-01T14:03:06Z |
+| quirq-ai/remote-build | cfb38ac | yes |  | build fails | 2027-01-01T14:03:35Z |
+| quirq-ai/research | f7991fc | no | manifest present | not reached | 2027-01-01T14:03:38Z |
+| quirq-ai/rollers | 53482fb | yes |  | build fails | 2027-01-01T14:03:40Z |
+| quirq-ai/setup | ef23f28 | no | manifest present | not reached | 2027-01-01T14:03:56Z |
+| quirq-ai/space-hub | 5466b4a | no | manifest present | not reached | 2027-01-01T14:04:01Z |
+| quirq-ai/sync | c896926 | yes |  | build fails | 2027-01-01T14:04:17Z |
+| quirq-ai/test-pipelines | e1ec337 | yes |  | build fails | 2027-01-01T14:04:51Z |
+| quirq-ai/toolchains | 5176a8b | yes |  | passes | 2027-01-01T14:04:48Z |
+| quirq-ai/ui | 2834d85 | no | manifest present | not reached | 2027-01-01T14:04:40Z |
+| quirq-ai/vangogh | ee7e4fb | no | manifest present | not reached | 2027-01-01T14:04:59Z |
+| quirq-ai/vercel-activity | 89336e0 | no | manifest present | not reached | 2027-01-01T14:05:04Z |
+| quirq-ai/website | cd8a147 | yes |  | build fails | 2027-01-01T14:07:37Z |
+| quirq-ai/wiki | 0b30882 | yes |  | build fails | 2027-01-01T14:05:30Z |
+| quirq-ai/xo | 5e57b2c | yes |  | build fails | 2027-01-01T14:07:22Z |
+| quirq-ai/xo-claude-plugin | 1264272 | no | manifest present | not reached | 2027-01-01T14:05:33Z |
+| quirq-ai/xo-cowork-api | 70d288d | no | manifest present | not reached | 2027-01-01T14:05:50Z |
+| quirq-ai/xo-landing | bbaedc4 | no | manifest present | not reached | 2027-01-01T14:05:57Z |
+| quirq-ai/xo-plugins | 16fff07 | no | manifest present | not reached | 2027-01-01T14:06:10Z |
+| quirq-ai/xo-space | 1f4be05 | yes |  | test timed out | 2027-01-01T14:22:43Z |
 
 Not checked: .github (the org profile and community files; changed only through an audited script suraj runs); argus-code (a fork of an outside project; suraj's call whether to check it).
 
