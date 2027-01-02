@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-01T20:02:51Z",
+ "generated_at": "2027-01-02T06:45:25Z",
  "known_flaky": [],
  "known_tests": [
   "tests.test_cli::test_compat_plan_creates_the_out_folder",
